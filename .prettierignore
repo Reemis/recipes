@@ -1,0 +1,9 @@
+*.json
+*.md
+*.yaml
+*.yml
+.next/
+.turbo/
+dist/
+node_modules/
+pnpm-lock.yaml

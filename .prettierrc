@@ -1,0 +1,21 @@
+{
+    "semi": false,
+    "trailingComma": "all",
+    "singleQuote": true,
+    "jsxSingleQuote": false,
+    "printWidth": 100,
+    "tabWidth": 4,
+    "arrowParens": "avoid",
+    "plugins": ["@ianvs/prettier-plugin-sort-imports"],
+    "importOrder": [
+        "^react(-dom|-native)?$",
+        "",
+        "^(?!@)[^.].*$",
+        "",
+        "^@(?!/)",
+        "",
+        "^@/",
+        "",
+        "^[.]"
+    ]
+}
