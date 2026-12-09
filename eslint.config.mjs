@@ -66,6 +66,8 @@ export default tseslint.config(
             'apps/*/src/proxy.ts',
             'apps/*/src/instrumentation.ts',
             'apps/*/next.config.ts',
+            // Náhled react-email (`pnpm email:dev`) čte šablony z default exportu.
+            'packages/email/src/templates/**/*.tsx',
         ],
         rules: {
             'import-x/no-default-export': 'off',

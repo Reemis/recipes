@@ -1,0 +1,83 @@
+import {
+    bigint,
+    boolean,
+    index,
+    integer,
+    pgTable,
+    text,
+    timestamp,
+    uuid,
+} from 'drizzle-orm/pg-core'
+
+import { createdAt, deletedAt, updatedAt, uuidPrimaryKey } from './common'
+
+export const users = pgTable('users', {
+    id: uuidPrimaryKey(),
+    name: text('name').notNull(),
+    email: text('email').notNull().unique(),
+    emailVerified: boolean('email_verified').notNull().default(false),
+    image: text('image'),
+    lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
+    deletedAt: deletedAt(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+})
+
+export const sessions = pgTable(
+    'sessions',
+    {
+        id: uuidPrimaryKey(),
+        userId: uuid('user_id')
+            .notNull()
+            .references(() => users.id, { onDelete: 'cascade' }),
+        token: text('token').notNull().unique(),
+        expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+        ipAddress: text('ip_address'),
+        userAgent: text('user_agent'),
+        createdAt: createdAt(),
+        updatedAt: updatedAt(),
+    },
+    table => [index('sessions_user_id_idx').on(table.userId)],
+)
+
+export const accounts = pgTable(
+    'accounts',
+    {
+        id: uuidPrimaryKey(),
+        userId: uuid('user_id')
+            .notNull()
+            .references(() => users.id, { onDelete: 'cascade' }),
+        accountId: text('account_id').notNull(),
+        providerId: text('provider_id').notNull(),
+        accessToken: text('access_token'),
+        refreshToken: text('refresh_token'),
+        accessTokenExpiresAt: timestamp('access_token_expires_at', { withTimezone: true }),
+        refreshTokenExpiresAt: timestamp('refresh_token_expires_at', { withTimezone: true }),
+        scope: text('scope'),
+        idToken: text('id_token'),
+        password: text('password'),
+        createdAt: createdAt(),
+        updatedAt: updatedAt(),
+    },
+    table => [index('accounts_user_id_idx').on(table.userId)],
+)
+
+export const verifications = pgTable(
+    'verifications',
+    {
+        id: uuidPrimaryKey(),
+        identifier: text('identifier').notNull(),
+        value: text('value').notNull(),
+        expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+        createdAt: createdAt(),
+        updatedAt: updatedAt(),
+    },
+    table => [index('verifications_identifier_idx').on(table.identifier)],
+)
+
+export const rateLimits = pgTable('rate_limits', {
+    id: uuidPrimaryKey(),
+    key: text('key').notNull().unique(),
+    count: integer('count').notNull(),
+    lastRequest: bigint('last_request', { mode: 'number' }).notNull(),
+})
