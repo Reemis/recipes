@@ -10,6 +10,7 @@ pnpm dev          # admin na :3001 (port přes ADMIN_PORT)
 pnpm build
 pnpm lint
 pnpm type-check
+pnpm test         # testy balíčků (zatím @repo/date)
 pnpm format
 pnpm db:generate  # migrace ze změn schématu (packages/db/src/schema)
 pnpm db:migrate
@@ -53,7 +54,7 @@ packages/email/src/
   utils/                          # nbsp.ts (nezlomitelné mezery), asset.ts (adresa obrázků)
   templates/admin/                # e-maily z administrace
   templates/web/                  # e-maily z webu (zatím prázdné)
-  lib/send.ts                     # odesílání, pojistky a ukládání .eml
+  lib/                            # config.ts, send.ts (odesílání a pojistky), log.ts (.eml)
 ```
 
 - Šablona skládá jen komponenty, mezery přes `Stack gap`, styly patří do `*.styles.ts`.
@@ -63,13 +64,33 @@ packages/email/src/
 - Šířku sloupce a vodorovné odsazení (gutter) drží jen `Container`, ostatní komponenty mají
   jen svislé odsazení.
 - Šablona má `PreviewProps` a default export kvůli náhledu (`pnpm --filter @repo/email email:dev`).
-- Lokálně `EMAIL_TRANSPORT=log`, e-maily se jen uloží jako `.eml` do `log/mails/` aplikace.
-  Odeslání vyžaduje `EMAIL_TRANSPORT=smtp` a `EMAIL_SENDING_ENABLED=true`.
+- Lokálně `EMAIL_TRANSPORT=log`, e-maily se jen uloží jako `.eml` do
+  `log/mails/<rok>/<rok-měsíc>/<den>/<předmět>.<čas>.eml` aplikace.
+- Odeslání vyžaduje `EMAIL_TRANSPORT=smtp` (nebo `sendmail`) a `EMAIL_SENDING_ENABLED=true`.
+  Mimo `APP_ENVIRONMENT=production` dostane předmět prefix, např. `[TESTING]`.
+- Nová proměnná prostředí patří i do `globalEnv` v `turbo.json`.
 
 ## Konvence
 
 - Commit messages česky, Conventional Commits (`<type>(<scope>): popis`).
-- Interní balíčky v `packages/*` jako `@repo/<název>`.
+- Interní balíčky v `packages/*` jako `@repo/<název>`. Sdílené React hooky v `@repo/hooks`
+  (`useMediaQuery`).
+
+## Datum a čas
+
+`@repo/date`: okamžiky a kalendářní data přes `createDateZone` (aplikace mají `siteDate`
+v `lib/date.ts`), jen `Intl`, nezávislé na zóně serveru. Testy (`pnpm test`) běží v zóně
+`America/New_York`, aby výsledek nezávisel na počítači.
+
+| Druh | Příklad | Drizzle | TypeScript |
+| --- | --- | --- | --- |
+| Okamžik | vytvořeno, publikováno | `timestamp(…, { withTimezone: true })` | `Date`, ve formuláři `IsoDateTime` (`…+01:00`) |
+| Kalendářní datum | narozeniny, platnost „do“ | `date(…, { mode: 'string' })` | `IsoDate` (`'2027-03-15'`), nikdy `Date` |
+
+- `new Date('2027-03-15')` je UTC půlnoc, datum převádět přes `siteDate.startOfDay`.
+- Den z okamžiku přes `siteDate.toIsoDate`, ne `toISOString().slice(0, 10)` (to je den v UTC).
+- Filtr celých dnů: `siteDate.dayRange(from, to)` a dotaz `gte(start)` + `lt(end)`.
+- Zod schémata pro formuláře v `@repo/date/zod` (`isoDateSchema`, `instantSchema`), ne `z.coerce.date()`.
 
 ## TypeScript
 

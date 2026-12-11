@@ -48,7 +48,7 @@ export const ForgotPasswordForm = () => {
     if (status === 'sent') {
         return (
             <div className="flex flex-col gap-5">
-                <Alert>
+                <Alert variant="success">
                     <CheckCircle2 />
                     <AlertDescription>
                         Pokud účet s tímto e-mailem existuje, poslali jsme na něj odkaz pro

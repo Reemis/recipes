@@ -4,7 +4,8 @@ Next.js 16 administrace receptů.
 
 ## Stack
 
-- **UI:** Tailwind 4 + shadcn/ui (styl `base-vega`, Base UI), ikony lucide-react, font Inter
+- **UI:** Tailwind 4 + shadcn/ui (styl `base-vega`, Base UI), ikony lucide-react, font Inter,
+  světlý a tmavý režim přes next-themes
 - **Přihlášení:** better-auth (e-mail + heslo), bez veřejné registrace
 - **Formuláře:** react-hook-form + zod, wrappery v `src/components/forms/`
 
@@ -16,8 +17,10 @@ src/
     (auth)/        # přihlášení, bez session
     (dashboard)/   # chráněné stránky, layout vyžaduje session
     api/auth/      # handler better-auth
+  constants/       # viewports.ts (zlomy Tailwindu), media.ts (Media dotazy)
   components/
     forms/         # InputField, CheckboxField, Form
+    layout/        # AppSidebar, NavUser, ThemeMenu, PageHeader
     ui/            # shadcn/ui
   features/<doména>/
     components/
@@ -25,6 +28,7 @@ src/
     schema.ts
   lib/
     auth/          # config (server), client, session (getServerSession, requireSession)
+    date.ts        # siteDate (datum a čas v Europe/Prague)
     urls.ts        # všechny cesty
   env.ts
   proxy.ts         # bez session cookie přesměruje na /login
@@ -52,6 +56,14 @@ scripts/
 - Base UI: místo `asChild` prop `render`. `<Link>` v `<Button>` s `nativeButton={false}`.
 - Nové shadcn komponenty: `npx shadcn@latest add <komponenta>`.
 - Barva značky: `bg-brand`, `text-brand`, `brand-dark` (v `globals.css`).
+- Zlomy: výchozí Tailwind (`sm` 640, `md` 768, `lg` 1024, `xl` 1280, `2xl` 1536). V JS
+  `Viewports` / `Media` z `@/constants` se stejnými hodnotami a `useMediaQuery(Media.mdDown)`
+  z `@repo/hooks`, ať se JS a třídy `md:` přepínají na stejné šířce.
+- Datum a čas jen přes `siteDate` z `@/lib/date` (`@repo/date`, zóna `Europe/Prague`), nikdy
+  `toLocaleDateString` ani `toISOString().slice(0, 10)`. Server běží v UTC.
+- Stavy (úspěch, varování, info, chyba): `<Alert variant="success|warning|info|destructive">`,
+  jinde dvojice `bg-{tón}-bg text-{tón}-text` (drží kontrast). Krátká oznámení po akci přes
+  `toast.success(…)` / `toast.error(…)` ze `sonner`, `Toaster` je v kořenovém layoutu.
 - Texty česky s diakritikou.
 
 ## Úpravy shadcn/ui

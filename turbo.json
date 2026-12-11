@@ -1,20 +1,54 @@
 {
   "$schema": "https://turborepo.com/schema.json",
-  "globalDependencies": [".env", ".env.local"],
+  "remoteCache": {
+    "enabled": false
+  },
+  "globalDependencies": [
+    ".env",
+    ".env.local"
+  ],
+  "globalEnv": [
+    "DATABASE_URL",
+    "BETTER_AUTH_SECRET",
+    "NEXT_PUBLIC_ADMIN_URL",
+    "APP_ENVIRONMENT",
+    "EMAIL_FROM",
+    "EMAIL_TRANSPORT",
+    "EMAIL_SENDING_ENABLED",
+    "EMAIL_SMTP_HOST",
+    "EMAIL_SMTP_PORT",
+    "EMAIL_SMTP_USER",
+    "EMAIL_SMTP_PASS"
+  ],
+  "globalPassThroughEnv": [
+    "ADMIN_PORT"
+  ],
   "tasks": {
     "build": {
-      "dependsOn": ["^build"],
-      "outputs": [".next/**", "!.next/cache/**", "dist/**"]
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [
+        ".next/**",
+        "!.next/cache/**",
+        "dist/**"
+      ]
     },
     "dev": {
       "persistent": true,
       "cache": false
     },
     "lint": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/eslint.config.mjs"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/eslint.config.mjs"
+      ]
     },
     "type-check": {
-      "dependsOn": ["^type-check"]
-    }
+      "dependsOn": [
+        "^type-check"
+      ]
+    },
+    "test": {}
   }
 }
