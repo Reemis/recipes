@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 
+import { msoLineHeight } from '../../styles/compat'
 import { vars } from '../../styles/theme'
-import { msoLineHeight } from '../../utils/mso'
 
 /** Odsazení na buňce, `span` by ho v Outlooku ztratil. Šedá, ať se interní e-mail nesplete se zákaznickým. */
 export const base = {

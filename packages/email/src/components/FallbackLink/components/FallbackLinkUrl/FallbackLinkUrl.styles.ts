@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 
+import { msoLineHeight } from '../../../../styles/compat'
 import { vars } from '../../../../styles/theme'
-import { msoLineHeight } from '../../../../utils/mso'
 
 /** Odsazení a pozadí na buňce, Outlook je u odstavce nebere. */
 export const base = {

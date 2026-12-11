@@ -39,11 +39,3 @@ export const vars = {
 export const Gaps = [10, 25] as const
 
 export type Gap = (typeof Gaps)[number]
-
-/** Šířka sloupce e-mailu a vodorovné odsazení obsahu. */
-export const Sizes = {
-    container: 600,
-    gutter: 50,
-    /** Odsazení na úzkém displeji (`head` v `EmailShell.styles.ts`). */
-    gutterMobile: 25,
-} as const

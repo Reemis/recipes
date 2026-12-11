@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 
+import { msoLineHeight } from '../../styles/compat'
 import { vars } from '../../styles/theme'
-import { msoLineHeight } from '../../utils/mso'
 
 // Řádkování v px, klienti počítají násobek z různých metrik náhradního písma.
 export const base = {

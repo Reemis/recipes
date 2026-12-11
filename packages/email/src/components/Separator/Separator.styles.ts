@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 
+import { msoLineHeight } from '../../styles/compat'
 import { vars } from '../../styles/theme'
-import { msoLineHeight } from '../../utils/mso'
 
 /**
  * Linka jako 1px buňka s pozadím, ne `<hr>`, ten má v Outlooku vlastní okraje a barvu.
