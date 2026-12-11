@@ -1,8 +1,6 @@
 import type { CSSProperties } from 'react'
 
-import { Sizes } from '../../styles/theme'
-
-/** Obsah mezi hlavičkou a patičkou. Hlavička má pod sebou vlastní odstup. */
+/** Obsah pod hlavičkou. Hlavička má pod sebou vlastní odstup, gutter drží `Container`. */
 export const base = {
-    padding: `15px ${Sizes.gutter}px 55px`,
+    padding: '15px 0 55px',
 } satisfies CSSProperties

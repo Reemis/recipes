@@ -1,11 +1,17 @@
-import { Text } from 'react-email'
+import { Img } from 'react-email'
 
 import { Cell } from '../../components/Cell'
+import { asset } from '../../utils/asset'
 import * as styles from './Header.styles'
 
-/** Hlavička s názvem aplikace. Logo jako obrázek přibude s webem, kde bude veřejná adresa. */
 export const Header = () => (
-    <Cell style={styles.base} className="email-content">
-        <Text style={styles.wordmark}>Recepty</Text>
+    <Cell style={styles.base}>
+        <Img
+            src={asset('logo.png')}
+            width={styles.LOGO_WIDTH}
+            height={styles.LOGO_HEIGHT}
+            alt="Recepty na druhou"
+            style={styles.logo}
+        />
     </Cell>
 )

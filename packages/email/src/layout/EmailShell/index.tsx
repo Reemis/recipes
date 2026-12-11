@@ -24,7 +24,7 @@ export const EmailShell = ({ children, preview }: Props) => (
             <style>{styles.head}</style>
         </Head>
         <Preview>{preview}</Preview>
-        {/* `id` pro Gmail, viz `styles.head`. */}
+        {/* `id` pro Gmail, viz `styles/compat.ts`. */}
         <Body id="body" lang="cs" style={styles.body}>
             {children}
         </Body>

@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 
+import { msoLineHeight } from '../../styles/compat'
 import { vars } from '../../styles/theme'
-import { msoLineHeight } from '../../utils/mso'
 
 /** Odstavec. Nuluje výchozí okraje `Text` z react-email (16px 0), mezery drží rodič. */
 export const base = {

@@ -1,18 +1,18 @@
 import type { CSSProperties } from 'react'
 
-import { Sizes, vars } from '../../styles/theme'
-import { msoLineHeight } from '../../utils/mso'
+/**
+ * Rozměry loga v e-mailu. PNG je ve trojnásobku kvůli ostrosti na retině a kolem loga má bílý
+ * obrys 2 px: na bílém sloupci není vidět, v tmavém režimu klienta drží černé logo čitelné.
+ */
+export const LOGO_WIDTH = 144
+export const LOGO_HEIGHT = 44
 
 export const base = {
-    padding: `40px ${Sizes.gutter}px 30px`,
+    padding: '40px 0 30px',
 } satisfies CSSProperties
 
-export const wordmark = {
-    ...msoLineHeight,
-    margin: 0,
-    fontFamily: vars.font.body,
-    fontSize: '22px',
-    lineHeight: '26px',
-    fontWeight: vars.fontWeight.bold,
-    color: vars.color.brand,
+export const logo = {
+    display: 'block',
+    width: `${LOGO_WIDTH}px`,
+    height: `${LOGO_HEIGHT}px`,
 } satisfies CSSProperties
