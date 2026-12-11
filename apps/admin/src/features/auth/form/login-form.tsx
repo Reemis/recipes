@@ -55,7 +55,7 @@ export const LoginForm = ({ callbackUrl, resetSuccess }: LoginFormProps) => {
     return (
         <Form onSubmit={form.handleSubmit(handleSubmit)} className="flex flex-col gap-5">
             {resetSuccess && !error ? (
-                <Alert>
+                <Alert variant="success">
                     <CheckCircle2 />
                     <AlertDescription>
                         Heslo bylo změněno. Nyní se můžete přihlásit.
