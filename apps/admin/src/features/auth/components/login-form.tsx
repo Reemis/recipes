@@ -17,10 +17,11 @@ import { urls } from '@/lib/urls'
 
 type LoginFormProps = {
     callbackUrl: string
-    resetSuccess: boolean
+    /** Oznámení po předchozím kroku (změna hesla, aktivace účtu). */
+    notice: string | null
 }
 
-export const LoginForm = ({ callbackUrl, resetSuccess }: LoginFormProps) => {
+export const LoginForm = ({ callbackUrl, notice }: LoginFormProps) => {
     const [error, setError] = useState('')
     const [loading, setLoading] = useState(false)
 
@@ -54,12 +55,10 @@ export const LoginForm = ({ callbackUrl, resetSuccess }: LoginFormProps) => {
 
     return (
         <Form onSubmit={form.handleSubmit(handleSubmit)} className="flex flex-col gap-5">
-            {resetSuccess && !error ? (
+            {notice && !error ? (
                 <Alert variant="success">
                     <CheckCircle2 />
-                    <AlertDescription>
-                        Heslo bylo změněno. Nyní se můžete přihlásit.
-                    </AlertDescription>
+                    <AlertDescription>{notice}</AlertDescription>
                 </Alert>
             ) : (
                 ''

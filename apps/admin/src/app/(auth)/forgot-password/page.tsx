@@ -2,7 +2,7 @@ import { KeyRound } from 'lucide-react'
 import type { Metadata } from 'next'
 
 import { AuthIcon } from '@/features/auth/components/auth-icon'
-import { ForgotPasswordForm } from '@/features/auth/form/forgot-password-form'
+import { ForgotPasswordForm } from '@/features/auth/components/forgot-password-form'
 
 export const metadata: Metadata = {
     title: 'Zapomenuté heslo',

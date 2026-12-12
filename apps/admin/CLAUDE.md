@@ -11,23 +11,31 @@ Next.js 16 administrace receptů.
 
 ## Struktura
 
+Kód je rozdělený podle funkcí (features). `app/` jen routuje: stránky a layouty načtou data
+a složí komponenty z `features/`.
+
 ```
 src/
   app/
     (auth)/        # přihlášení, bez session
     (dashboard)/   # chráněné stránky, layout vyžaduje session
     api/auth/      # handler better-auth
-  constants/       # viewports.ts (zlomy Tailwindu), media.ts (Media dotazy)
-  components/
-    forms/         # InputField, CheckboxField, Form
-    layout/        # AppSidebar, NavUser, ThemeMenu, PageHeader
+  features/
+    auth/          # přihlášení, obnova hesla, aktivace účtu z pozvánky
+    dashboard/     # úvodní stránka
+    profile/       # vlastní profil a změna hesla
+    users/         # správa uživatelů a pozvánek
+  components/      # jen sdílené napříč funkcemi
+    forms/         # InputField, CheckboxField, SelectField, Form
+    layout/        # AppSidebar, NavUser, ThemeMenu, PageHeader, PageContent
     ui/            # shadcn/ui
-  features/<doména>/
-    components/
-    form/
-    schema.ts
-  lib/
+    user-avatar.tsx
+  constants/       # viewports.ts (zlomy Tailwindu), media.ts (Media dotazy)
+  lib/             # infrastruktura bez vazby na jednu funkci
+    acl.ts         # role a oprávnění přes CASL (defineAbilityFor, subject, ROLE_LABELS)
+    actions/       # actionClient, authActionClient, protectedActionClient
     auth/          # config (server), client, session (getServerSession, requireSession)
+    schemas.ts     # sdílená zod pole (id, e-mail, jméno, heslo)
     date.ts        # siteDate (datum a čas v Europe/Prague)
     urls.ts        # všechny cesty
   env.ts
@@ -35,11 +43,29 @@ src/
 log/mails/          # e-maily uložené místo odeslání (EMAIL_TRANSPORT=log), v gitu ignorované
 scripts/
   create-user.ts   # pnpm user:create <e-mail> <heslo> <jméno>
+test/               # pomocné soubory Vitestu
 ```
+
+Vnitřek funkce (jen to, co potřebuje):
+
+```
+features/<funkce>/
+  components/      # komponenty a formuláře funkce
+  actions.ts       # server akce ('use server')
+  actions.test.ts
+  schema.ts        # zod schémata formulářů a akcí
+  constants.ts     # popisky, výčty, volby selectů
+  hooks/  lib/     # až když budou potřeba
+```
+
+- Funkce neimportuje z jiné funkce. Co potřebují dvě funkce, patří do `components/` nebo `lib/`.
+- Nová část administrace (recepty, kategorie) = nová složka ve `features/` a stránka v `app/`.
+- Názvy souborů kebab-case, jako komponenty shadcn.
 
 ## Přihlášení
 
-- Účty zakládá jen server (`pnpm user:create`, později pozvánka). Registrace přes HTTP vrací 403.
+- Účty vznikají jen pozvánkou (`/users` → Pozvat, odkaz platí 7 dní, token v DB jen jako hash)
+  nebo skriptem `pnpm user:create` (zakládá Superadmina). Registrace přes HTTP vrací 403.
 - Rate limit v DB (`rate_limits`): přihlášení 5× za minutu, ostatní 100× za minutu.
 - Uživatel s `deletedAt` se nepřihlásí, `lastLoginAt` se ukládá při přihlášení.
 - `callbackUrl` po přihlášení jen přes `sanitizeRedirect` (ochrana proti open redirectu).
@@ -48,9 +74,36 @@ scripts/
 - Při nasazení za proxy nastavit `advanced.ipAddress.trustedProxies`, jinak better-auth
   IP z `x-forwarded-for` s více adresami ignoruje a rate limit nemá IP.
 
+## Oprávnění
+
+- Role `SUPERADMIN` a `ADMIN` (sloupec `users.role`), pravidla v `lib/acl.ts` přes CASL
+  (`@casl/ability`): Superadmin smí u uživatelů vše, Admin jen číst.
+- Server akce s oprávněním přes `protectedActionClient('update', 'User')`, stránky přes
+  `defineAbilityFor({ id: user.id, role: toUserRole(user.role) })`. Kontrola v UI (skryté
+  tlačítko) je jen pohodlí, rozhoduje server akce.
+- Pravidla pro konkrétní záznam (sebe nejde deaktivovat, změnit si roli ani vygenerovat odkaz pro
+  obnovu hesla) jsou podmínky v `lib/acl.ts`. Kontrolují se se záznamem a polem:
+  `ctx.ability.cannot('update', subject('User', { id }), 'role')` (deaktivace = `'deletedAt'`,
+  heslo = `'password'`). Kontrola jen typu `'User'` podmínky ignoruje.
+- Uživatele nejde smazat, jen deaktivovat (zůstává u dat, která vytvořil).
+- Když e-mail nedorazí, jde v nabídce vygenerovat odkaz na aktivaci (nový token, starý odkaz
+  přestane platit) nebo odkaz pro obnovu hesla (platí 24 hodin, jednorázový) a předat ho ručně.
+
+## Testy
+
+`pnpm --filter @repo/admin test` (Vitest): pravidla v `lib/acl.ts` a server akce (`features/*/actions.test.ts`).
+Testy akcí mockují `@/lib/auth/session` (přihlášený uživatel a role), `@repo/data-access` a
+better-auth, oprávnění jdou přes skutečné `protectedActionClient` a CASL.
+
 ## Konvence
 
 - Cesty přes `urls` z `@/lib/urls`, nikdy natvrdo.
+- Dotazy do DB přes `@repo/data-access` jmennými prostory (`users.getUserById`), ne přímo `db`
+  (výjimka: konfigurace better-auth a skripty).
+- Server akce: `next-safe-action`, vstup přes zod schéma ze `schema.ts` funkce, chyba jako
+  `throw new Error('…')` (text se ukáže uživateli), na klientu `useAction` a toast ze `sonner`.
+- V kódu, který se dostane do prohlížeče (komponenty, schémata formulářů, `lib/acl`), brát typy
+  a konstanty z `@repo/db/schema`, ne z `@repo/db`: ten s sebou nese databázového klienta (`pg`).
 - Drizzle operátory (`eq`, `and`, …) importovat z `@repo/db`, ne z `drizzle-orm`
   (pnpm jinak může načíst druhou instanci a typy nesedí).
 - Base UI: místo `asChild` prop `render`. `<Link>` v `<Button>` s `nativeButton={false}`.

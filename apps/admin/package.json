@@ -9,11 +9,14 @@
         "start": "next start -p ${ADMIN_PORT:-3001}",
         "lint": "eslint src scripts",
         "type-check": "next typegen && tsc --noEmit",
-        "user:create": "tsx --env-file=../../.env scripts/create-user.ts"
+        "user:create": "tsx --env-file=../../.env scripts/create-user.ts",
+        "test": "vitest run"
     },
     "dependencies": {
         "@base-ui/react": "^1.9.0",
+        "@casl/ability": "^7.1.4",
         "@hookform/resolvers": "^7.0.12",
+        "@repo/data-access": "workspace:*",
         "@repo/date": "workspace:*",
         "@repo/db": "workspace:*",
         "@repo/email": "workspace:*",
@@ -26,6 +29,7 @@
         "dotenv": "^18.0.10",
         "lucide-react": "^1.88.0",
         "next": "^16.5.1",
+        "next-safe-action": "^8.7.4",
         "next-themes": "^0.4.6",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
@@ -42,6 +46,7 @@
         "@types/react-dom": "^19.3.0",
         "tailwindcss": "^4.3.5",
         "tsx": "^4.23.15",
-        "typescript": "~6.0.3"
+        "typescript": "~6.0.3",
+        "vitest": "^5.1.2"
     }
 }

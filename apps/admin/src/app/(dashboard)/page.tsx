@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 
-import { Greeting } from '@/components/greeting'
 import { PageHeader, PageHeaderTitle } from '@/components/layout/page-header'
+import { Greeting } from '@/features/dashboard/components/greeting'
 import { requireSession } from '@/lib/auth/session'
 
 export const metadata: Metadata = {

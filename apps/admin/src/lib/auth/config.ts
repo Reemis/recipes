@@ -24,6 +24,7 @@ export const auth = betterAuth({
     }),
     user: {
         additionalFields: {
+            role: { type: 'string', required: false, input: false },
             lastLoginAt: { type: 'date', required: false, input: false },
             deletedAt: { type: 'date', required: false, input: false },
         },

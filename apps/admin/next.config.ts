@@ -7,7 +7,13 @@ const nextConfig: NextConfig = {
     // `next dev` jinak zakládá AGENTS.md s instrukcemi pro AI agenty.
     agentRules: false,
     reactCompiler: true,
-    transpilePackages: ['@repo/date', '@repo/db', '@repo/email', '@repo/hooks'],
+    transpilePackages: [
+        '@repo/data-access',
+        '@repo/date',
+        '@repo/db',
+        '@repo/email',
+        '@repo/hooks',
+    ],
     experimental: {
         agentUpgrade: false,
     },

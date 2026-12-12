@@ -10,7 +10,7 @@ pnpm dev          # admin na :3001 (port přes ADMIN_PORT)
 pnpm build
 pnpm lint
 pnpm type-check
-pnpm test         # testy balíčků (zatím @repo/date)
+pnpm test         # Vitest (@repo/date, server akce a oprávnění adminu)
 pnpm format
 pnpm db:generate  # migrace ze změn schématu (packages/db/src/schema)
 pnpm db:migrate
@@ -75,6 +75,9 @@ packages/email/src/
 - Commit messages česky, Conventional Commits (`<type>(<scope>): popis`).
 - Interní balíčky v `packages/*` jako `@repo/<název>`. Sdílené React hooky v `@repo/hooks`
   (`useMediaQuery`).
+- `@repo/data-access`: dotazy do DB (`server-only`), import přes jmenné prostory
+  (`import { users } from '@repo/data-access'`). `@repo/db/schema` je schéma a konstanty bez
+  připojení k DB, smí i do kódu pro prohlížeč.
 
 ## Datum a čas
 

@@ -4,7 +4,7 @@ import type { Metadata } from 'next'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { AuthIcon } from '@/features/auth/components/auth-icon'
 import { AuthLink } from '@/features/auth/components/auth-link'
-import { ResetPasswordForm } from '@/features/auth/form/reset-password-form'
+import { ResetPasswordForm } from '@/features/auth/components/reset-password-form'
 import { urls } from '@/lib/urls'
 
 export const metadata: Metadata = {

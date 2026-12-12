@@ -1,0 +1,23 @@
+{
+    "name": "@repo/data-access",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "exports": {
+        ".": {
+            "types": "./src/index.ts",
+            "default": "./src/index.ts"
+        }
+    },
+    "scripts": {
+        "lint": "eslint src",
+        "type-check": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@repo/db": "workspace:*",
+        "server-only": "^0.0.1"
+    },
+    "devDependencies": {
+        "typescript": "~6.0.3"
+    }
+}

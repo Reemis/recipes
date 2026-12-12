@@ -2,9 +2,9 @@
 
 import { useState } from 'react'
 
-import { ChevronsUpDown, LogOut } from 'lucide-react'
+import { ChevronsUpDown, LogOut, UserRound } from 'lucide-react'
+import Link from 'next/link'
 
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -20,6 +20,7 @@ import {
     SidebarMenuItem,
     useSidebar,
 } from '@/components/ui/sidebar'
+import { UserAvatar } from '@/components/user-avatar'
 import { signOut } from '@/lib/auth/client'
 import { urls } from '@/lib/urls'
 
@@ -34,13 +35,6 @@ export const NavUser = ({ name, email }: NavUserProps) => {
     const [signingOut, setSigningOut] = useState(false)
     const { isMobile } = useSidebar()
 
-    const initials = name
-        .split(' ')
-        .map(part => part.charAt(0))
-        .join('')
-        .slice(0, 2)
-        .toUpperCase()
-
     const handleSignOut = async () => {
         setSigningOut(true)
         await signOut()
@@ -52,9 +46,7 @@ export const NavUser = ({ name, email }: NavUserProps) => {
             <SidebarMenuItem>
                 <DropdownMenu>
                     <DropdownMenuTrigger render={<SidebarMenuButton size="lg" />}>
-                        <Avatar className="size-8 rounded-lg">
-                            <AvatarFallback className="rounded-lg">{initials}</AvatarFallback>
-                        </Avatar>
+                        <UserAvatar name={name} email={email} />
                         <div className="grid flex-1 text-left text-sm leading-tight">
                             <span className="truncate font-medium">{name}</span>
                             <span className="text-muted-foreground truncate text-xs">{email}</span>
@@ -73,6 +65,10 @@ export const NavUser = ({ name, email }: NavUserProps) => {
                             </DropdownMenuLabel>
                         </DropdownMenuGroup>
                         <DropdownMenuSeparator />
+                        <DropdownMenuItem render={<Link href={urls.profile()} />}>
+                            <UserRound />
+                            Profil
+                        </DropdownMenuItem>
                         <ThemeMenu />
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onClick={handleSignOut} disabled={signingOut}>

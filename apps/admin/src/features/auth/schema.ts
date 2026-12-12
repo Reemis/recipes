@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-const emailSchema = z.email('Neplatný formát e-mailu')
+import { confirmPasswordError, emailSchema, nameSchema, passwordSchema } from '@/lib/schemas'
 
 export const loginSchema = z.object({
     email: emailSchema,
@@ -18,12 +18,20 @@ export type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>
 
 export const resetPasswordSchema = z
     .object({
-        password: z.string().min(8, 'Heslo musí mít alespoň 8 znaků'),
+        password: passwordSchema,
         confirmPassword: z.string().min(1, 'Potvrďte heslo'),
     })
-    .refine(data => data.password === data.confirmPassword, {
-        error: 'Hesla se neshodují',
-        path: ['confirmPassword'],
-    })
+    .refine(data => data.password === data.confirmPassword, confirmPasswordError)
 
 export type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>
+
+export const activateAccountSchema = z
+    .object({
+        token: z.string().min(1, 'Chybí token pozvánky'),
+        name: nameSchema,
+        password: passwordSchema,
+        confirmPassword: z.string().min(1, 'Potvrďte heslo'),
+    })
+    .refine(data => data.password === data.confirmPassword, confirmPasswordError)
+
+export type ActivateAccountData = z.infer<typeof activateAccountSchema>

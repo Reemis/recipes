@@ -1,3 +1,5 @@
+import { db, eq, users } from '@repo/db'
+
 import { auth } from '@/lib/auth/config'
 
 const [email, password, ...nameParts] = process.argv.slice(2)
@@ -10,5 +12,8 @@ if (!email || !password || !name) {
 
 const { user } = await auth.api.signUpEmail({ body: { email, password, name } })
 
-console.log(`Uživatel ${user.email} založen.`)
+// Skript zakládá správce: další uživatele už pozve on v administraci.
+await db.update(users).set({ role: 'SUPERADMIN' }).where(eq(users.id, user.id))
+
+console.log(`Uživatel ${user.email} založen jako Superadmin.`)
 process.exit(0)

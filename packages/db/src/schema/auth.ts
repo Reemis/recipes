@@ -11,12 +11,20 @@ import {
 
 import { createdAt, deletedAt, updatedAt, uuidPrimaryKey } from './common'
 
+export const USER_ROLES = ['SUPERADMIN', 'ADMIN'] as const
+
+export type UserRole = (typeof USER_ROLES)[number]
+
+export const isUserRole = (value: string): value is UserRole =>
+    USER_ROLES.some(role => role === value)
+
 export const users = pgTable('users', {
     id: uuidPrimaryKey(),
     name: text('name').notNull(),
     email: text('email').notNull().unique(),
     emailVerified: boolean('email_verified').notNull().default(false),
     image: text('image'),
+    role: text('role').$type<UserRole>().notNull().default('ADMIN'),
     lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
     deletedAt: deletedAt(),
     createdAt: createdAt(),

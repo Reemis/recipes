@@ -23,6 +23,21 @@ Anglické texty pro čtečky obrazovky jsou přeložené do češtiny.
     info: 'border-transparent bg-info-bg text-info-text *:data-[slot=alert-description]:text-current',
     ```
 
+## badge.tsx
+
+- **Varianty `success`, `warning`, `info`** s tónovanými barvami z `globals.css`, jako u `Alert`
+  (stavy ve výpisu uživatelů).
+
+    ```ts
+    success: 'bg-success-bg text-success-text',
+    warning: 'bg-warning-bg text-warning-text',
+    info: 'bg-info-bg text-info-text',
+    ```
+
+## dialog.tsx
+
+- **DialogContent a DialogFooter:** texty zavíracího tlačítka „Close“ → „Zavřít“.
+
 ## sheet.tsx
 
 - **SheetContent:** skrytý popisek zavíracího tlačítka „Close“ → „Zavřít“.

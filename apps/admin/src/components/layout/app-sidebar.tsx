@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 
-import { ChefHat, LayoutDashboard } from 'lucide-react'
+import { ChefHat, LayoutDashboard, Users } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
@@ -23,7 +23,10 @@ import { urls } from '@/lib/urls'
 
 import { NavUser, type NavUserProps } from './nav-user'
 
-const navigation = [{ label: 'Přehled', href: urls.dashboard(), icon: LayoutDashboard }]
+const navigation = [
+    { label: 'Přehled', href: urls.dashboard(), icon: LayoutDashboard },
+    { label: 'Uživatelé', href: urls.users(), icon: Users },
+]
 
 export const AppSidebar = (user: NavUserProps) => {
     const pathname = usePathname()
