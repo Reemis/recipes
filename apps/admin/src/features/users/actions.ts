@@ -9,7 +9,7 @@ import { InvitationEmail, sendEmail } from '@repo/email'
 
 import { env } from '@/env'
 import { subject } from '@/lib/acl'
-import { protectedActionClient } from '@/lib/actions/safe-actions'
+import { ActionError, protectedActionClient } from '@/lib/actions/safe-actions'
 import { auth } from '@/lib/auth/config'
 import { urls } from '@/lib/urls'
 
@@ -23,6 +23,17 @@ import {
 
 const PASSWORD_RESET_LINK_EXPIRY_MS = 24 * 60 * 60 * 1000
 
+const USER_MUTATION_ERRORS: Record<Exclude<users.UserMutationResult, 'ok'>, string> = {
+    'not-found': 'Uživatel neexistuje',
+    'last-superadmin': 'Musí zůstat alespoň jeden aktivní Superadmin',
+}
+
+const assertUserMutation = (result: users.UserMutationResult) => {
+    if (result !== 'ok') {
+        throw new ActionError(USER_MUTATION_ERRORS[result])
+    }
+}
+
 /** Úprava jména a role (vyžaduje update:User). Vlastní roli změnit nejde. */
 export const updateUserAction = protectedActionClient('update', 'User')
     .inputSchema(updateUserSchema)
@@ -30,17 +41,19 @@ export const updateUserAction = protectedActionClient('update', 'User')
         const existing = await users.getUserById(input.userId)
 
         if (!existing) {
-            throw new Error('Uživatel neexistuje')
+            throw new ActionError('Uživatel neexistuje')
         }
 
         if (
             input.role !== existing.role &&
             ctx.ability.cannot('update', subject('User', { id: input.userId }), 'role')
         ) {
-            throw new Error('Nemůžeš změnit vlastní roli')
+            throw new ActionError('Vlastní roli nelze změnit')
         }
 
-        await users.updateUser(input.userId, { name: input.name, role: input.role })
+        assertUserMutation(
+            await users.updateUser(input.userId, { name: input.name, role: input.role }),
+        )
         revalidatePath(urls.users())
     })
 
@@ -49,17 +62,17 @@ export const deactivateUserAction = protectedActionClient('update', 'User')
     .inputSchema(userIdSchema)
     .action(async ({ parsedInput: input, ctx }) => {
         if (ctx.ability.cannot('update', subject('User', { id: input.userId }), 'deletedAt')) {
-            throw new Error('Nemůžeš deaktivovat sám sebe')
+            throw new ActionError('Vlastní účet nelze deaktivovat')
         }
 
-        await users.deactivateUser(input.userId)
+        assertUserMutation(await users.deactivateUser(input.userId))
         revalidatePath(urls.users())
     })
 
 export const reactivateUserAction = protectedActionClient('update', 'User')
     .inputSchema(userIdSchema)
     .action(async ({ parsedInput: input }) => {
-        await users.reactivateUser(input.userId)
+        assertUserMutation(await users.reactivateUser(input.userId))
         revalidatePath(urls.users())
     })
 
@@ -67,24 +80,26 @@ export const reactivateUserAction = protectedActionClient('update', 'User')
  * Odkaz pro obnovu hesla k ručnímu předání, když e-mail nedorazí. Token se ukládá stejně
  * jako v better-auth `requestPasswordReset` (identifier `reset-password:<token>`), odkaz je
  * proto jednorázový a vede na běžnou stránku obnovy. Při aktualizaci better-auth ověřit formát.
+ * Dřív vygenerované odkazy uživatele přestanou platit.
  */
 export const createPasswordResetLinkAction = protectedActionClient('update', 'User')
     .inputSchema(userIdSchema)
     .action(async ({ parsedInput: input, ctx }) => {
         if (ctx.ability.cannot('update', subject('User', { id: input.userId }), 'password')) {
-            throw new Error('Vlastní heslo si změň v profilu')
+            throw new ActionError('Vlastní heslo změňte v profilu')
         }
 
         const user = await users.getUserById(input.userId)
 
         if (!user || user.deletedAt) {
-            throw new Error('Uživatel neexistuje nebo je deaktivovaný')
+            throw new ActionError('Uživatel neexistuje nebo je deaktivovaný')
         }
 
         const token = randomBytes(32).toString('hex')
         const expiresAt = new Date(Date.now() + PASSWORD_RESET_LINK_EXPIRY_MS)
         const { internalAdapter } = await auth.$context
 
+        await users.deletePasswordResetTokens(user.id)
         await internalAdapter.createVerificationValue({
             identifier: `reset-password:${token}`,
             value: user.id,
@@ -97,9 +112,10 @@ export const createPasswordResetLinkAction = protectedActionClient('update', 'Us
         }
     })
 
-const INVITATION_EXPIRY_DAYS = 7
+const INVITATION_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000
+const INVITATION_RESEND_INTERVAL_MS = 60 * 1000
 
-const getExpiryDate = () => new Date(Date.now() + INVITATION_EXPIRY_DAYS * 24 * 60 * 60 * 1000)
+const getExpiryDate = () => new Date(Date.now() + INVITATION_EXPIRY_MS)
 
 const getActivateUrl = (token: string) =>
     `${env.NEXT_PUBLIC_ADMIN_URL}${urls.activate()}?token=${token}`
@@ -111,20 +127,24 @@ const sendInvitationEmail = (email: string, token: string, invitedBy: string) =>
     void sendEmail(
         email,
         'Pozvánka do administrace receptů',
-        InvitationEmail({ invitedBy, activateUrl, expiresInDays: INVITATION_EXPIRY_DAYS }),
+        InvitationEmail({
+            invitedBy,
+            activateUrl,
+            expiresInDays: INVITATION_EXPIRY_MS / (24 * 60 * 60 * 1000),
+        }),
     ).catch(error => console.error('[invitations] E-mail s pozvánkou selhal:', error))
 }
 
-/** Pozvánka e-mailem (vyžaduje create:User). */
+/** Pozvánka e-mailem (vyžaduje create:User). Vypršelou pozvánku na stejný e-mail nahradí. */
 export const createInvitationAction = protectedActionClient('create', 'User')
     .inputSchema(createInvitationSchema)
     .action(async ({ parsedInput: input, ctx }) => {
         if (await users.getUserByEmail(input.email)) {
-            throw new Error('Uživatel s tímto e-mailem už existuje')
+            throw new ActionError('Uživatel s tímto e-mailem už existuje')
         }
 
         if (await invitations.hasActiveInvitation(input.email)) {
-            throw new Error('Na tento e-mail už čeká pozvánka')
+            throw new ActionError('Na tento e-mail už čeká pozvánka')
         }
 
         const token = await invitations.createInvitation({
@@ -143,23 +163,32 @@ const getPendingInvitation = async (invitationId: string) => {
     const invitation = await invitations.getInvitationById(invitationId)
 
     if (!invitation) {
-        throw new Error('Pozvánka neexistuje')
+        throw new ActionError('Pozvánka neexistuje')
     }
 
     if (await users.getUserByEmail(invitation.email)) {
         await invitations.deleteInvitation(invitation.id)
         revalidatePath(urls.users())
-        throw new Error('Uživatel s tímto e-mailem už existuje, pozvánka byla smazána')
+        throw new ActionError('Uživatel s tímto e-mailem už existuje, pozvánka byla smazána')
     }
 
     return invitation
 }
 
-/** Znovu odeslat s novým odkazem a platností. Starý odkaz přestane platit. */
+/**
+ * Znovu odeslat s novým odkazem a platností, starý odkaz přestane platit. Nejvýš jednou za minutu,
+ * čas posledního odeslání se pozná z platnosti (vždy 7 dní od odeslání).
+ */
 export const resendInvitationAction = protectedActionClient('create', 'User')
     .inputSchema(invitationIdSchema)
     .action(async ({ parsedInput: input, ctx }) => {
         const invitation = await getPendingInvitation(input.invitationId)
+        const lastSentAt = invitation.expiresAt.getTime() - INVITATION_EXPIRY_MS
+
+        if (Date.now() - lastSentAt < INVITATION_RESEND_INTERVAL_MS) {
+            throw new ActionError('Pozvánku lze znovu odeslat nejdříve za minutu')
+        }
+
         const token = await invitations.renewInvitation(invitation.id, getExpiryDate())
 
         sendInvitationEmail(invitation.email, token, ctx.user.name)
@@ -195,6 +224,9 @@ export const updateInvitationRoleAction = protectedActionClient('create', 'User'
 export const deleteInvitationAction = protectedActionClient('delete', 'User')
     .inputSchema(invitationIdSchema)
     .action(async ({ parsedInput: input }) => {
-        await invitations.deleteInvitation(input.invitationId)
+        if (!(await invitations.deleteInvitation(input.invitationId))) {
+            throw new ActionError('Pozvánka neexistuje')
+        }
+
         revalidatePath(urls.users())
     })

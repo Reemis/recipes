@@ -64,10 +64,17 @@ features/<funkce>/
 
 ## Přihlášení
 
-- Účty vznikají jen pozvánkou (`/users` → Pozvat, odkaz platí 7 dní, token v DB jen jako hash)
-  nebo skriptem `pnpm user:create` (zakládá Superadmina). Registrace přes HTTP vrací 403.
-- Rate limit v DB (`rate_limits`): přihlášení 5× za minutu, ostatní 100× za minutu.
-- Uživatel s `deletedAt` se nepřihlásí, `lastLoginAt` se ukládá při přihlášení.
+- Účty vznikají jen pozvánkou (`/users` → Pozvat, odkaz platí 7 dní, token v DB jen jako hash,
+  na jeden e-mail jedna pozvánka) nebo skriptem `pnpm user:create` (zakládá Superadmina,
+  existující účet jen povýší). Registrace přes HTTP vrací 403.
+- `autoSignIn: false`: aktivace účet založí, ale nepřihlásí. better-auth pak u existujícího e-mailu
+  nevrací chybu, ale úspěch s vymyšleným uživatelem, proto aktivace ověřuje, že účet opravdu vznikl.
+- Rate limit v DB (`rate_limits`): přihlášení 5× za minutu, změna hesla 5× za minutu, ostatní
+  100× za minutu. Platí jen pro volání z prohlížeče, `auth.api` ze serveru ho obchází. Proto
+  změna hesla jde přes `changePassword` z `@/lib/auth/client`, ne server akcí.
+- Uživatel s `deletedAt` se nepřihlásí a `getServerSession` jeho session nevrátí. `lastLoginAt`
+  se ukládá při přihlášení (ne při nové session po změně hesla).
+- Tokeny ověření (odkazy pro obnovu hesla) jsou v DB jen jako hash (`verification.storeIdentifier`).
 - `callbackUrl` po přihlášení jen přes `sanitizeRedirect` (ochrana proti open redirectu).
 - Zapomenuté heslo: odkaz platí 1 hodinu, žádost 3× za minutu, po změně hesla se zruší všechny
   session. Odpověď je stejná pro existující i neexistující e-mail, odeslání běží bez `await`.
@@ -85,13 +92,17 @@ features/<funkce>/
   obnovu hesla) jsou podmínky v `lib/acl.ts`. Kontrolují se se záznamem a polem:
   `ctx.ability.cannot('update', subject('User', { id }), 'role')` (deaktivace = `'deletedAt'`,
   heslo = `'password'`). Kontrola jen typu `'User'` podmínky ignoruje.
-- Uživatele nejde smazat, jen deaktivovat (zůstává u dat, která vytvořil).
-- Když e-mail nedorazí, jde v nabídce vygenerovat odkaz na aktivaci (nový token, starý odkaz
-  přestane platit) nebo odkaz pro obnovu hesla (platí 24 hodin, jednorázový) a předat ho ručně.
+- Uživatele nejde smazat, jen deaktivovat (zůstává u dat, která vytvořil). Vždy musí zůstat
+  aspoň jeden aktivní Superadmin, hlídá to `users.updateUser` a `users.deactivateUser` v transakci.
+- Když e-mail nedorazí, jde v nabídce vytvořit nový odkaz na aktivaci (nový token, starý odkaz
+  přestane platit) nebo odkaz pro obnovu hesla (platí 24 hodin, jednorázový, starší odkazy
+  uživatele zruší) a předat ho ručně. Protože ruší starší odkazy, vzniká až potvrzením v dialogu
+  (`LinkRevealDialog`), ne kliknutím v nabídce. Pozvánku jde znovu odeslat nejvýš jednou za minutu.
 
 ## Testy
 
 `pnpm --filter @repo/admin test` (Vitest): pravidla v `lib/acl.ts` a server akce (`features/*/actions.test.ts`).
+Datová vrstva má zatím jen testy bez DB (`packages/data-access`, tokeny pozvánek).
 Testy akcí mockují `@/lib/auth/session` (přihlášený uživatel a role), `@repo/data-access` a
 better-auth, oprávnění jdou přes skutečné `protectedActionClient` a CASL.
 
@@ -100,8 +111,11 @@ better-auth, oprávnění jdou přes skutečné `protectedActionClient` a CASL.
 - Cesty přes `urls` z `@/lib/urls`, nikdy natvrdo.
 - Dotazy do DB přes `@repo/data-access` jmennými prostory (`users.getUserById`), ne přímo `db`
   (výjimka: konfigurace better-auth a skripty).
-- Server akce: `next-safe-action`, vstup přes zod schéma ze `schema.ts` funkce, chyba jako
-  `throw new Error('…')` (text se ukáže uživateli), na klientu `useAction` a toast ze `sonner`.
+- Server akce: `next-safe-action`, vstup přes zod schéma ze `schema.ts` funkce, chyba pro
+  uživatele jako `throw new ActionError('…')` z `@/lib/actions/safe-actions`. Jiné chyby (DB,
+  knihovny) uživatel neuvidí, dostane obecnou hlášku a chyba se zaloguje. Na klientu `useAction`
+  a toast ze `sonner`.
+- Texty pro uživatele vykáním nebo neosobně („Vlastní roli nelze změnit“), ne tykáním.
 - V kódu, který se dostane do prohlížeče (komponenty, schémata formulářů, `lib/acl`), brát typy
   a konstanty z `@repo/db/schema`, ne z `@repo/db`: ten s sebou nese databázového klienta (`pg`).
 - Drizzle operátory (`eq`, `and`, …) importovat z `@repo/db`, ne z `drizzle-orm`
@@ -115,8 +129,10 @@ better-auth, oprávnění jdou přes skutečné `protectedActionClient` a CASL.
   vlastní utility přes `@utility`. Rozdíly světlého a tmavého režimu patří do tokenů, ne do
   tříd `dark:` v komponentách. Vlastní utilita nesmí začínat jako barevná (`bg-…`, `text-…`),
   jinak ji `cn` (tailwind-merge) vyhodnotí jako barvu a zahodí jinou třídu.
-- Dialogy: ztmavení `bg-overlay`, stín `shadow-dialog` (tokeny v `globals.css`), tlačítka
-  v `DialogFooter` / `AlertDialogFooter` se `size="sm"`.
+- Dialogy ze tří částí: `DialogHeader` (jen titulek, lišta s linkou), `DialogBody` (popis
+  a obsah, formulář obaluje tělo i patičku) a `DialogFooter` (tlačítka se `size="sm"`). Stejně
+  `AlertDialogHeader` / `AlertDialogBody` / `AlertDialogFooter`. Ztmavení `bg-overlay`, stín
+  `shadow-dialog` (tokeny v `globals.css`).
 - Dialog vykreslovat vždy a řídit ho jen `open`, ne podmínkou `{open ? <Dialog/> : ''}`, jinak se
   nepřehraje animace zavření. Formulář a výsledek akce čistit v `onOpenChangeComplete`.
 - Karta s obsahem: `bg-inset surface-glow`, tokeny `--inset`, `--inset-glow`, `--inset-ring`.

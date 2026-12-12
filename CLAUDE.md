@@ -10,7 +10,7 @@ pnpm dev          # admin na :3001 (port přes ADMIN_PORT)
 pnpm build
 pnpm lint
 pnpm type-check
-pnpm test         # Vitest (@repo/date, server akce a oprávnění adminu)
+pnpm test         # Vitest (@repo/date, @repo/data-access, server akce a oprávnění adminu)
 pnpm format
 pnpm db:generate  # migrace ze změn schématu (packages/db/src/schema)
 pnpm db:migrate
@@ -91,6 +91,7 @@ v `lib/date.ts`), jen `Intl`, nezávislé na zóně serveru. Testy (`pnpm test`)
 | Kalendářní datum | narozeniny, platnost „do“ | `date(…, { mode: 'string' })` | `IsoDate` (`'2027-03-15'`), nikdy `Date` |
 
 - `new Date('2027-03-15')` je UTC půlnoc, datum převádět přes `siteDate.startOfDay`.
+- Relativní čas (`před 2 dny`, `včera`) přes `siteDate.formatRelative`, vedle něj přesné datum.
 - Den z okamžiku přes `siteDate.toIsoDate`, ne `toISOString().slice(0, 10)` (to je den v UTC).
 - Filtr celých dnů: `siteDate.dayRange(from, to)` a dotaz `gte(start)` + `lt(end)`.
 - Zod schémata pro formuláře v `@repo/date/zod` (`isoDateSchema`, `instantSchema`), ne `z.coerce.date()`.

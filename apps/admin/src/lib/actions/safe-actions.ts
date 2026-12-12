@@ -3,11 +3,19 @@ import { createSafeActionClient } from 'next-safe-action'
 import { defineAbilityFor, toUserRole, type AclAction, type AclSubject } from '@/lib/acl'
 import { getServerSession } from '@/lib/auth/session'
 
-/** Veřejné akce (aktivace pozvánky). Chyba z akce se ukáže uživateli jako text. */
+/** Chyba, jejíž text se ukáže uživateli. Ostatní chyby (DB, knihovny) skončí obecnou hláškou. */
+export class ActionError extends Error {}
+
+/** Veřejné akce (aktivace pozvánky). Text chyby uvidí uživatel jen u `ActionError`. */
 export const actionClient = createSafeActionClient({
     handleServerError: error => {
+        if (error instanceof ActionError) {
+            return error.message
+        }
+
         console.error('[action]', error)
-        return error.message || 'Nastala neočekávaná chyba'
+
+        return 'Nastala neočekávaná chyba, zkuste to prosím znovu'
     },
 })
 
@@ -16,7 +24,7 @@ export const authActionClient = actionClient.use(async ({ next }) => {
     const session = await getServerSession()
 
     if (!session) {
-        throw new Error('Musíte být přihlášeni')
+        throw new ActionError('Musíte být přihlášeni')
     }
 
     const ability = defineAbilityFor({ id: session.user.id, role: toUserRole(session.user.role) })
@@ -28,7 +36,7 @@ export const authActionClient = actionClient.use(async ({ next }) => {
 export const protectedActionClient = (action: AclAction, subject: AclSubject) =>
     authActionClient.use(async ({ ctx, next }) => {
         if (ctx.ability.cannot(action, subject)) {
-            throw new Error('Nedostatečná oprávnění')
+            throw new ActionError('Nedostatečná oprávnění')
         }
 
         return next({ ctx })

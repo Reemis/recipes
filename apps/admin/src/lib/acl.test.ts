@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { defineAbilityFor, subject } from './acl'
+import { defineAbilityFor, subject, toUserRole } from './acl'
 
 const ME = '01900000-0000-7000-8000-000000000001'
 const OTHER = '01900000-0000-7000-8000-000000000002'
@@ -41,5 +41,21 @@ describe('Admin', () => {
         expect(ability.can('create', 'User')).toBe(false)
         expect(ability.can('update', 'User')).toBe(false)
         expect(ability.can('delete', 'User')).toBe(false)
+    })
+    it('neupraví žádný konkrétní záznam, ani sebe', () => {
+        expect(ability.can('update', subject('User', { id: OTHER }), 'name')).toBe(false)
+        expect(ability.can('update', subject('User', { id: ME }), 'name')).toBe(false)
+        expect(ability.can('read', subject('User', { id: OTHER }))).toBe(true)
+    })
+})
+
+describe('toUserRole', () => {
+    it('neznámou nebo chybějící roli bere jako nejnižší', () => {
+        expect(toUserRole('SUPERADMIN')).toBe('SUPERADMIN')
+        expect(toUserRole('ADMIN')).toBe('ADMIN')
+        expect(toUserRole('superadmin')).toBe('ADMIN')
+        expect(toUserRole('')).toBe('ADMIN')
+        expect(toUserRole(null)).toBe('ADMIN')
+        expect(toUserRole(undefined)).toBe('ADMIN')
     })
 })

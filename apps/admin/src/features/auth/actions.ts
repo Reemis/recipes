@@ -2,10 +2,12 @@
 
 import { invitations, users } from '@repo/data-access'
 
-import { actionClient } from '@/lib/actions/safe-actions'
+import { actionClient, ActionError } from '@/lib/actions/safe-actions'
 import { auth } from '@/lib/auth/config'
 
 import { activateAccountSchema } from './schema'
+
+const ACCOUNT_EXISTS = 'Účet s tímto e-mailem už existuje'
 
 /** Aktivace účtu z odkazu v pozvánce (veřejná akce, ověřuje token). */
 export const activateAccountAction = actionClient
@@ -14,11 +16,11 @@ export const activateAccountAction = actionClient
         const invitation = await invitations.getValidInvitationByToken(input.token)
 
         if (!invitation) {
-            throw new Error('Pozvánka neexistuje nebo vypršela')
+            throw new ActionError('Pozvánka neexistuje nebo vypršela')
         }
 
         if (await users.getUserByEmail(invitation.email)) {
-            throw new Error('Účet s tímto e-mailem už existuje')
+            throw new ActionError(ACCOUNT_EXISTS)
         }
 
         // Volání ze serveru: zákaz registrace přes HTTP v auth/config se ho netýká.
@@ -26,6 +28,17 @@ export const activateAccountAction = actionClient
             body: { email: invitation.email, password: input.password, name: input.name },
         })
 
-        await users.updateUser(user.id, { role: invitation.role })
-        await invitations.deleteInvitationsByEmail(invitation.email)
+        // S `autoSignIn: false` vrací better-auth u existujícího e-mailu úspěch s vymyšleným
+        // uživatelem (ochrana proti zjišťování účtů). Při souběžné aktivaci tak účet nemusel vzniknout.
+        const created = await users.getUserByEmail(invitation.email)
+
+        if (created?.id !== user.id) {
+            throw new ActionError(ACCOUNT_EXISTS)
+        }
+
+        await invitations.completeInvitation({
+            userId: user.id,
+            email: invitation.email,
+            role: invitation.role,
+        })
     })

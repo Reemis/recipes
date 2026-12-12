@@ -31,7 +31,11 @@ export const auth = betterAuth({
     },
     emailAndPassword: {
         enabled: true,
+        // Účet vzniká jen z pozvánky, přihlásí se až uživatel sám. Bez toho by aktivace založila
+        // nepoužitou session a vyplnila „Poslední přihlášení“.
+        autoSignIn: false,
         minPasswordLength: 8,
+        maxPasswordLength: 128,
         revokeSessionsOnPasswordReset: true,
         sendResetPassword: async ({ user, url }) => {
             // Bez await: doba odpovědi nesmí prozradit, jestli účet existuje.
@@ -52,6 +56,11 @@ export const auth = betterAuth({
                 .catch(error => console.error('[auth] E-mail pro obnovu hesla selhal:', error))
         },
     },
+    verification: {
+        // Tokeny (odkazy pro obnovu hesla) jsou v DB jen jako hash. Starší záznamy better-auth
+        // najde i v čitelné podobě, takže dřív vydané odkazy dál platí.
+        storeIdentifier: 'hashed',
+    },
     session: {
         expiresIn: 60 * 60 * 24 * 7,
         updateAge: 60 * 60 * 24,
@@ -65,6 +74,7 @@ export const auth = betterAuth({
         customRules: {
             '/sign-in/*': { window: 60, max: 5 },
             '/request-password-reset': { window: 60, max: 3 },
+            '/change-password': { window: 60, max: 5 },
         },
     },
     hooks: {
@@ -88,7 +98,12 @@ export const auth = betterAuth({
                         return false
                     }
                 },
-                after: async session => {
+                after: async (session, ctx) => {
+                    // Změna hesla zakládá novou session, přihlášení to ale není.
+                    if (ctx?.path === '/change-password') {
+                        return
+                    }
+
                     await db
                         .update(users)
                         .set({ lastLoginAt: new Date() })

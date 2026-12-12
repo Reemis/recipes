@@ -1,6 +1,7 @@
 'use client'
 
-import { useAction } from 'next-safe-action/hooks'
+import { useState } from 'react'
+
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
@@ -10,27 +11,57 @@ import { Form, InputField } from '@/components/forms'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { FieldGroup } from '@/components/ui/field'
-import { changePasswordAction } from '@/features/profile/actions'
 import { changePasswordSchema, type ChangePasswordData } from '@/features/profile/schema'
+import { changePassword } from '@/lib/auth/client'
 
+/**
+ * Změna hesla přes better-auth z prohlížeče (ne server akcí): platí rate limit a novou session
+ * cookie nastaví přímo odpověď. Ostatní zařízení se odhlásí.
+ */
 export const ChangePasswordForm = () => {
+    const [error, setError] = useState('')
+    const [loading, setLoading] = useState(false)
+
     const form = useForm<ChangePasswordData>({
         resolver: zodResolver(changePasswordSchema),
         defaultValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
     })
 
-    const { execute, isPending, result } = useAction(changePasswordAction, {
-        onSuccess: () => {
-            toast.success('Heslo změněno')
+    const handleSubmit = async (data: ChangePasswordData) => {
+        setError('')
+        setLoading(true)
+
+        const { error } = await changePassword({
+            currentPassword: data.currentPassword,
+            newPassword: data.newPassword,
+            revokeOtherSessions: true,
+        })
+
+        setLoading(false)
+
+        if (!error) {
+            toast.success('Heslo změněno, ostatní zařízení jsou odhlášená')
             form.reset()
-        },
-    })
+            return
+        }
+
+        if (error.code === 'INVALID_PASSWORD') {
+            setError('Současné heslo není správné')
+        } else if (error.status === 429) {
+            setError('Příliš mnoho pokusů. Zkuste to prosím za minutu.')
+        } else {
+            setError('Heslo se nepodařilo změnit. Zkuste to prosím znovu.')
+        }
+    }
 
     return (
-        <Form onSubmit={form.handleSubmit(execute)} className="flex flex-col items-start gap-4">
-            {result.serverError ? (
+        <Form
+            onSubmit={form.handleSubmit(handleSubmit)}
+            className="flex flex-col items-start gap-4"
+        >
+            {error ? (
                 <Alert variant="destructive">
-                    <AlertDescription>{result.serverError}</AlertDescription>
+                    <AlertDescription>{error}</AlertDescription>
                 </Alert>
             ) : (
                 ''
@@ -61,8 +92,8 @@ export const ChangePasswordForm = () => {
                 />
             </FieldGroup>
 
-            <Button type="submit" disabled={isPending}>
-                {isPending ? 'Ukládání…' : 'Změnit heslo'}
+            <Button type="submit" disabled={loading}>
+                {loading ? 'Ukládání…' : 'Změnit heslo'}
             </Button>
         </Form>
     )

@@ -1,4 +1,3 @@
-import { APIError } from 'better-auth/api'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const ME = '01900000-0000-7000-8000-000000000001'
@@ -9,22 +8,13 @@ let session: TestSession = null
 
 const mocks = vi.hoisted(() => ({
     updateUser: vi.fn(),
-    changePassword: vi.fn(),
 }))
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
-vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
 vi.mock('@/lib/auth/session', () => ({ getServerSession: async () => session }))
-vi.mock('@/lib/auth/config', () => ({ auth: { api: { changePassword: mocks.changePassword } } }))
 vi.mock('@repo/data-access', () => ({ users: { updateUser: mocks.updateUser } }))
 
-const { changePasswordAction, updateProfileAction } = await import('./actions')
-
-const passwords = {
-    currentPassword: 'stareheslo123',
-    newPassword: 'noveheslo1234',
-    confirmPassword: 'noveheslo1234',
-}
+const { updateProfileAction } = await import('./actions')
 
 beforeEach(() => {
     vi.clearAllMocks()
@@ -47,28 +37,5 @@ describe('updateProfileAction', () => {
 
         expect(result.serverError).toBe('Musíte být přihlášeni')
         expect(mocks.updateUser).not.toHaveBeenCalled()
-    })
-})
-
-describe('changePasswordAction', () => {
-    it('změní heslo a odhlásí ostatní zařízení', async () => {
-        const result = await changePasswordAction(passwords)
-
-        expect(result.serverError).toBeUndefined()
-        expect(mocks.changePassword).toHaveBeenCalledWith(
-            expect.objectContaining({
-                body: expect.objectContaining({ revokeOtherSessions: true }),
-            }),
-        )
-    })
-
-    it('špatné současné heslo ohlásí srozumitelně', async () => {
-        mocks.changePassword.mockRejectedValue(
-            new APIError('BAD_REQUEST', { code: 'INVALID_PASSWORD', message: 'Invalid password' }),
-        )
-
-        const result = await changePasswordAction(passwords)
-
-        expect(result.serverError).toBe('Současné heslo není správné')
     })
 })

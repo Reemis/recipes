@@ -1,10 +1,13 @@
 import 'server-only'
 
-import { db, eq, invitations, type UserRole } from '@repo/db'
+import { db, eq, invitations, users, type UserRole } from '@repo/db'
 
 import { generateToken, hashToken } from './token'
 
-/** Vytvoří pozvánku a vrátí token do odkazu (v DB zůstane jen jeho hash). */
+/**
+ * Vytvoří pozvánku a vrátí token do odkazu (v DB zůstane jen jeho hash). Vypršelou pozvánku
+ * na stejný e-mail nahradí, e-mail je v tabulce unikátní.
+ */
 export const createInvitation = async (data: {
     email: string
     role: UserRole
@@ -12,14 +15,21 @@ export const createInvitation = async (data: {
     createdById: string
 }) => {
     const token = generateToken()
-
-    await db.insert(invitations).values({
+    const values = {
         email: data.email.toLowerCase(),
         role: data.role,
         tokenHash: hashToken(token),
         expiresAt: data.expiresAt,
         createdById: data.createdById,
-    })
+    }
+
+    await db
+        .insert(invitations)
+        .values(values)
+        .onConflictDoUpdate({
+            target: invitations.email,
+            set: { ...values, createdAt: new Date() },
+        })
 
     return token
 }
@@ -41,11 +51,24 @@ export const updateInvitationRole = async (id: string, role: UserRole) => {
     await db.update(invitations).set({ role }).where(eq(invitations.id, id))
 }
 
+/** Vrací `false`, když pozvánka neexistovala. */
 export const deleteInvitation = async (id: string) => {
-    await db.delete(invitations).where(eq(invitations.id, id))
+    const deleted = await db
+        .delete(invitations)
+        .where(eq(invitations.id, id))
+        .returning({ id: invitations.id })
+
+    return deleted.length > 0
 }
 
-/** Po vzniku účtu smaže všechny pozvánky na jeho e-mail. */
-export const deleteInvitationsByEmail = async (email: string) => {
-    await db.delete(invitations).where(eq(invitations.email, email.toLowerCase()))
+/** Po založení účtu z pozvánky: role z pozvánky a smazání pozvánky v jedné transakci. */
+export const completeInvitation = async (data: {
+    userId: string
+    email: string
+    role: UserRole
+}) => {
+    await db.transaction(async tx => {
+        await tx.update(users).set({ role: data.role }).where(eq(users.id, data.userId))
+        await tx.delete(invitations).where(eq(invitations.email, data.email.toLowerCase()))
+    })
 }

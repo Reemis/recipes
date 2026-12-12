@@ -21,6 +21,7 @@ import type { users } from '@repo/data-access'
 import {
     AlertDialog,
     AlertDialogAction,
+    AlertDialogBody,
     AlertDialogCancel,
     AlertDialogContent,
     AlertDialogDescription,
@@ -80,11 +81,6 @@ export const UserActions = ({
 
     const closeConfirm = () => setConfirmOpen(false)
 
-    const showLink = (link: RevealedLink) => {
-        setRevealedLink(link)
-        setLinkOpen(true)
-    }
-
     const deactivate = useAction(deactivateUserAction, {
         onSuccess: () => {
             toast.success('Uživatel deaktivován')
@@ -97,11 +93,11 @@ export const UserActions = ({
         onError: showError,
     })
     const passwordResetLink = useAction(createPasswordResetLinkAction, {
-        onSuccess: ({ data }) => showLink(data),
+        onSuccess: ({ data }) => setRevealedLink(data),
         onError: showError,
     })
     const invitationLink = useAction(createInvitationLinkAction, {
-        onSuccess: ({ data }) => showLink(data),
+        onSuccess: ({ data }) => setRevealedLink(data),
         onError: showError,
     })
     const resendInvitation = useAction(resendInvitationAction, {
@@ -126,9 +122,10 @@ export const UserActions = ({
         setConfirm('deactivate')
         setConfirmOpen(true)
     }
-    const handlePasswordResetLink = () => passwordResetLink.execute({ userId: user.id })
     const handleRoleClick = () => setRoleOpen(true)
+    const handleLinkClick = () => setLinkOpen(true)
     const handleLinkClose = () => setLinkOpen(false)
+    const handleLinkClosed = () => setRevealedLink(null)
     const handleDeleteInvitationClick = () => {
         setConfirm('deleteInvitation')
         setConfirmOpen(true)
@@ -140,9 +137,12 @@ export const UserActions = ({
         }
     }
 
-    const handleInvitationLink = () => {
+    // Nový odkaz zruší starší, proto vzniká až potvrzením v dialogu, ne kliknutím v nabídce.
+    const handleCreateLink = () => {
         if (user.invitationId) {
             invitationLink.execute({ invitationId: user.invitationId })
+        } else {
+            passwordResetLink.execute({ userId: user.id })
         }
     }
 
@@ -177,7 +177,9 @@ export const UserActions = ({
         <>
             <DropdownMenu>
                 <DropdownMenuTrigger
-                    render={<Button variant="ghost" size="icon-sm" aria-label="Akce" />}
+                    render={
+                        <Button variant="ghost" size="icon-sm" aria-label={`Akce pro ${name}`} />
+                    }
                 >
                     <MoreHorizontal />
                 </DropdownMenuTrigger>
@@ -191,12 +193,9 @@ export const UserActions = ({
                                 <Mail />
                                 {resendInvitation.isPending ? 'Odesílání…' : 'Znovu odeslat'}
                             </DropdownMenuItem>
-                            <DropdownMenuItem
-                                onClick={handleInvitationLink}
-                                disabled={invitationLink.isPending}
-                            >
+                            <DropdownMenuItem onClick={handleLinkClick}>
                                 <Link />
-                                {invitationLink.isPending ? 'Generování…' : 'Odkaz na aktivaci'}
+                                Odkaz na aktivaci
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={handleRoleClick}>
                                 <ShieldCheck />
@@ -228,14 +227,9 @@ export const UserActions = ({
                                 ''
                             )}
                             {canUpdate && !isDeactivated && !isCurrentUser ? (
-                                <DropdownMenuItem
-                                    onClick={handlePasswordResetLink}
-                                    disabled={passwordResetLink.isPending}
-                                >
+                                <DropdownMenuItem onClick={handleLinkClick}>
                                     <KeyRound />
-                                    {passwordResetLink.isPending
-                                        ? 'Generování…'
-                                        : 'Odkaz pro obnovu hesla'}
+                                    Odkaz pro obnovu hesla
                                 </DropdownMenuItem>
                             ) : (
                                 ''
@@ -280,8 +274,7 @@ export const UserActions = ({
             {user.invitationId ? (
                 <InvitationRoleDialog
                     invitationId={user.invitationId}
-                    email={user.email}
-                    role={user.role}
+                    invitation={user}
                     open={roleOpen}
                     onOpenChange={setRoleOpen}
                 />
@@ -292,23 +285,38 @@ export const UserActions = ({
             <LinkRevealDialog
                 open={linkOpen}
                 link={revealedLink}
+                pending={invitationLink.isPending || passwordResetLink.isPending}
                 title={isInvitation ? 'Odkaz na aktivaci účtu' : 'Odkaz pro obnovu hesla'}
+                intro={
+                    isInvitation
+                        ? `Vytvořte odkaz pro ${user.email} a pošlete ho jinou cestou než e-mailem.`
+                        : `Vytvořte odkaz, kterým si ${name} nastaví nové heslo, a pošlete ho jinou cestou než e-mailem.`
+                }
+                warning={
+                    isInvitation
+                        ? 'Odkaz z e-mailu s pozvánkou tím přestane platit. Pozvánka může mít jen jeden platný odkaz.'
+                        : 'Dřív vytvořené odkazy pro obnovu hesla tím přestanou platit.'
+                }
                 description={
                     isInvitation
-                        ? `Pošli odkaz na ${user.email} jinou cestou než e-mailem. Odkaz z dřív odeslané pozvánky přestal platit.`
-                        : `Pošli odkaz uživateli ${name}. Po nastavení nového hesla se odhlásí ze všech zařízení.`
+                        ? `Pošlete odkaz na ${user.email} jinou cestou než e-mailem.`
+                        : `Pošlete odkaz uživateli ${name}. Po nastavení nového hesla se odhlásí ze všech zařízení.`
                 }
+                onCreate={handleCreateLink}
                 onClose={handleLinkClose}
+                onClosed={handleLinkClosed}
             />
 
             <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>{confirmTexts[confirm].title}</AlertDialogTitle>
+                    </AlertDialogHeader>
+                    <AlertDialogBody>
                         <AlertDialogDescription>
                             {confirmTexts[confirm].description}
                         </AlertDialogDescription>
-                    </AlertDialogHeader>
+                    </AlertDialogBody>
                     <AlertDialogFooter>
                         <AlertDialogCancel size="sm">Zrušit</AlertDialogCancel>
                         <AlertDialogAction

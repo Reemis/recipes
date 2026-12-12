@@ -1,8 +1,8 @@
 export { getInvitationById, getValidInvitationByToken, hasActiveInvitation } from './reads'
 export {
+    completeInvitation,
     createInvitation,
     deleteInvitation,
-    deleteInvitationsByEmail,
     renewInvitation,
     updateInvitationRole,
 } from './mutations'

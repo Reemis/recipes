@@ -127,3 +127,28 @@ describe('formátování', () => {
         expect(() => siteDate.formatLongDate('2027-02-30')).toThrow(RangeError)
     })
 })
+
+describe('formatRelative', () => {
+    const now = new Date('2027-03-15T12:00:00Z')
+    const ago = (seconds: number) => new Date(now.getTime() - seconds * 1000)
+
+    it('popíše uplynulý čas od nejvhodnější jednotky', () => {
+        expect(siteDate.formatRelative(ago(20), now)).toBe('nyní')
+        expect(siteDate.formatRelative(ago(5 * 60), now)).toBe('před 5 minutami')
+        expect(siteDate.formatRelative(ago(3 * 60 * 60), now)).toBe('před 3 hodinami')
+        expect(siteDate.formatRelative(ago(5 * 24 * 60 * 60), now)).toBe('před 5 dny')
+        expect(siteDate.formatRelative(ago(90 * 24 * 60 * 60), now)).toBe('před 3 měsíci')
+        expect(siteDate.formatRelative(ago(800 * 24 * 60 * 60), now)).toBe('před 2 lety')
+    })
+
+    it('zaokrouhluje dolů: 47 hodin je včera', () => {
+        expect(siteDate.formatRelative(ago(47 * 60 * 60), now)).toBe('včera')
+        expect(siteDate.formatRelative(ago(48 * 60 * 60), now)).toBe('předevčírem')
+    })
+
+    it('umí i budoucnost', () => {
+        expect(siteDate.formatRelative(new Date(now.getTime() + 2 * 60 * 60 * 1000), now)).toBe(
+            'za 2 hodiny',
+        )
+    })
+})

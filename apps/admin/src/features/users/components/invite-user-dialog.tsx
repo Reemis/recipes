@@ -13,6 +13,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
     Dialog,
+    DialogBody,
     DialogContent,
     DialogDescription,
     DialogFooter,
@@ -56,37 +57,38 @@ export const InviteUserDialog = ({ trigger }: { trigger: ReactElement }) => {
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>Pozvat uživatele</DialogTitle>
-                    <DialogDescription>
-                        Odešle e-mail s pozvánkou. Uživatel si po kliknutí na odkaz nastaví jméno a
-                        heslo.
-                    </DialogDescription>
                 </DialogHeader>
 
-                <Form onSubmit={form.handleSubmit(execute)} className="flex flex-col gap-5">
-                    {result.serverError ? (
-                        <Alert variant="destructive">
-                            <AlertDescription>{result.serverError}</AlertDescription>
-                        </Alert>
-                    ) : (
-                        ''
-                    )}
+                <Form onSubmit={form.handleSubmit(execute)}>
+                    <DialogBody>
+                        <DialogDescription>
+                            Odešle e-mail s pozvánkou. Uživatel si po kliknutí na odkaz nastaví
+                            jméno a heslo.
+                        </DialogDescription>
+                        {result.serverError ? (
+                            <Alert variant="destructive">
+                                <AlertDescription>{result.serverError}</AlertDescription>
+                            </Alert>
+                        ) : (
+                            ''
+                        )}
 
-                    <FieldGroup className="gap-5">
-                        <InputField
-                            name="email"
-                            control={form.control}
-                            label="E-mail"
-                            type="email"
-                            placeholder="jan.novak@example.com"
-                        />
-                        <SelectField
-                            name="role"
-                            control={form.control}
-                            label="Role"
-                            options={ROLE_OPTIONS}
-                        />
-                    </FieldGroup>
-
+                        <FieldGroup className="gap-5">
+                            <InputField
+                                name="email"
+                                control={form.control}
+                                label="E-mail"
+                                type="email"
+                                placeholder="jan.novak@example.com"
+                            />
+                            <SelectField
+                                name="role"
+                                control={form.control}
+                                label="Role"
+                                options={ROLE_OPTIONS}
+                            />
+                        </FieldGroup>
+                    </DialogBody>
                     <DialogFooter>
                         <Button
                             type="button"

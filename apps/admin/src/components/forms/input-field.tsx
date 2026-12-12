@@ -27,13 +27,14 @@ export const InputField = <TValues extends FieldValues>({
 }: InputFieldProps<TValues>) => {
     const [showPassword, setShowPassword] = useState(false)
     const isPassword = type === 'password'
+    const descriptionId = `${name}-description`
 
     return (
         <Controller
             name={name}
             control={control}
             render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
+                <Field data-invalid={fieldState.invalid} className="gap-2">
                     <FieldLabel htmlFor={name}>{label}</FieldLabel>
                     <div className="relative">
                         <Input
@@ -44,6 +45,7 @@ export const InputField = <TValues extends FieldValues>({
                             type={isPassword && showPassword ? 'text' : type}
                             className={cn(isPassword && 'pr-10', className)}
                             aria-invalid={fieldState.invalid}
+                            aria-describedby={description ? descriptionId : undefined}
                         />
                         {isPassword ? (
                             <button
@@ -63,7 +65,11 @@ export const InputField = <TValues extends FieldValues>({
                             ''
                         )}
                     </div>
-                    {description ? <FieldDescription>{description}</FieldDescription> : ''}
+                    {description ? (
+                        <FieldDescription id={descriptionId}>{description}</FieldDescription>
+                    ) : (
+                        ''
+                    )}
                     {fieldState.invalid ? <FieldError errors={[fieldState.error]} /> : ''}
                 </Field>
             )}

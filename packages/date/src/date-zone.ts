@@ -66,7 +66,21 @@ export type DateZone = {
     formatLongDate: (value: Date | IsoDate) => string
     /** Datum s názvem měsíce a čas v zóně (`15. března 2027 v 9:30`). */
     formatLongDateTime: (value: Date | IsoDateTime) => string
+    /**
+     * Čas relativně k `now` (`před 5 minutami`, `včera`, `před 3 měsíci`). Bere uplynulý čas, ne
+     * kalendářní dny, a zaokrouhluje dolů: 47 hodin je `včera`, ne `předevčírem`.
+     */
+    formatRelative: (value: Date, now?: Date) => string
 }
+
+/** Od největší jednotky: první, do které se rozdíl vejde aspoň jednou. */
+const RELATIVE_UNITS: readonly (readonly [Intl.RelativeTimeFormatUnit, number])[] = [
+    ['year', 365 * 24 * 60 * 60],
+    ['month', 30 * 24 * 60 * 60],
+    ['day', 24 * 60 * 60],
+    ['hour', 60 * 60],
+    ['minute', 60],
+]
 
 const DATE_OPTIONS: Intl.DateTimeFormatOptions = {
     day: 'numeric',
@@ -118,6 +132,21 @@ export const createDateZone = (
         formatters.set(key, created)
 
         return created
+    }
+
+    const relativeFormatter = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
+
+    const formatRelative: DateZone['formatRelative'] = (value, now = new Date()) => {
+        const seconds = (value.getTime() - now.getTime()) / 1000
+        const match = RELATIVE_UNITS.find(([, size]) => Math.abs(seconds) >= size)
+
+        if (!match) {
+            return relativeFormatter.format(0, 'second')
+        }
+
+        const [unit, size] = match
+
+        return relativeFormatter.format(Math.trunc(seconds / size), unit)
     }
 
     const startOfDay = (date: IsoDate) => {
@@ -188,5 +217,6 @@ export const createDateZone = (
         formatDateTime,
         formatLongDate: value => formatDate(value, LONG_DATE_OPTIONS),
         formatLongDateTime: value => formatDateTime(value, LONG_DATE_TIME_OPTIONS),
+        formatRelative,
     }
 }

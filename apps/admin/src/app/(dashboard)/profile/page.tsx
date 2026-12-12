@@ -65,7 +65,7 @@ export default async function ProfilePage() {
                     <CardHeader>
                         <CardTitle>Změna hesla</CardTitle>
                         <CardDescription>
-                            Po změně se odhlásíš na ostatních zařízeních.
+                            Po změně se odhlásíte na ostatních zařízeních.
                         </CardDescription>
                     </CardHeader>
                     <CardContent>

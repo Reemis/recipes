@@ -9,22 +9,16 @@ import type { users } from '@repo/data-access'
 
 import { Form, InputField, SelectField } from '@/components/forms'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog'
+import { Dialog, DialogBody, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { FieldGroup } from '@/components/ui/field'
-import { UserAvatar } from '@/components/user-avatar'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { updateUserAction } from '@/features/users/actions'
-import { ROLE_OPTIONS, USER_STATUS_BADGE, USER_STATUS_LABELS } from '@/features/users/constants'
+import { ROLE_OPTIONS } from '@/features/users/constants'
 import { updateUserSchema, type UpdateUserData } from '@/features/users/schema'
-import { ROLE_LABELS } from '@/lib/acl'
+
+import { UserActivity } from './user-activity'
+import { UserDialogHeader } from './user-dialog-header'
 
 type UserEditDialogProps = {
     user: users.UserAdminListItem
@@ -41,7 +35,8 @@ export const UserEditDialog = ({
 }: UserEditDialogProps) => {
     const form = useForm<UpdateUserData>({
         resolver: zodResolver(updateUserSchema),
-        defaultValues: { userId: user.id, name: user.name, role: user.role },
+        // `values` místo `defaultValues`: po obnovení výpisu (jiná akce) převezme formulář aktuální data.
+        values: { userId: user.id, name: user.name, role: user.role },
     })
 
     const { execute, isPending, result, reset } = useAction(updateUserAction, {
@@ -56,7 +51,7 @@ export const UserEditDialog = ({
     // Až po doběhnutí animace zavření, jinak by se během ní obsah přepsal.
     const handleOpenChangeComplete = (isOpen: boolean) => {
         if (!isOpen) {
-            form.reset({ userId: user.id, name: user.name, role: user.role })
+            form.reset()
             reset()
         }
     }
@@ -68,60 +63,65 @@ export const UserEditDialog = ({
             onOpenChangeComplete={handleOpenChangeComplete}
         >
             <DialogContent>
-                <DialogHeader className="flex-row items-center gap-3.5 pt-1">
-                    <UserAvatar name={user.name} email={user.email} size="lg" />
-                    <div className="flex min-w-0 flex-col gap-1">
-                        <DialogTitle>
-                            <span className="sr-only">Upravit uživatele </span>
-                            {user.name}
-                        </DialogTitle>
-                        <DialogDescription className="truncate">{user.email}</DialogDescription>
-                        <div className="mt-0.5 flex gap-1.5">
-                            <Badge variant="secondary">{ROLE_LABELS[user.role]}</Badge>
-                            <Badge variant={USER_STATUS_BADGE[user.status]}>
-                                {USER_STATUS_LABELS[user.status]}
-                            </Badge>
-                        </div>
-                    </div>
-                </DialogHeader>
+                <UserDialogHeader user={user} action="Upravit uživatele" />
 
-                <Form onSubmit={form.handleSubmit(execute)} className="flex flex-col gap-5">
-                    {result.serverError ? (
-                        <Alert variant="destructive">
-                            <AlertDescription>{result.serverError}</AlertDescription>
-                        </Alert>
-                    ) : (
-                        ''
-                    )}
+                <Tabs defaultValue="edit" className="gap-0 pt-2">
+                    <TabsList variant="line" className="w-full justify-start border-b px-3">
+                        <TabsTrigger value="edit" className="flex-none">
+                            Úpravy
+                        </TabsTrigger>
+                        <TabsTrigger value="activity" className="flex-none">
+                            Aktivita
+                        </TabsTrigger>
+                    </TabsList>
 
-                    <FieldGroup className="gap-5">
-                        <InputField name="name" control={form.control} label="Jméno" />
-                        <SelectField
-                            name="role"
-                            control={form.control}
-                            label="Role"
-                            options={ROLE_OPTIONS}
-                            disabledReason={
-                                isCurrentUser ? 'Vlastní roli změnit nemůžeš.' : undefined
-                            }
-                        />
-                    </FieldGroup>
+                    <TabsContent value="edit">
+                        <Form onSubmit={form.handleSubmit(execute)}>
+                            <DialogBody>
+                                {result.serverError ? (
+                                    <Alert variant="destructive">
+                                        <AlertDescription>{result.serverError}</AlertDescription>
+                                    </Alert>
+                                ) : (
+                                    ''
+                                )}
 
-                    <DialogFooter>
-                        <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={handleCancel}
-                            disabled={isPending}
-                        >
-                            Zrušit
-                        </Button>
-                        <Button type="submit" size="sm" disabled={isPending}>
-                            {isPending ? 'Ukládání…' : 'Uložit změny'}
-                        </Button>
-                    </DialogFooter>
-                </Form>
+                                <FieldGroup className="gap-5">
+                                    <InputField name="name" control={form.control} label="Jméno" />
+                                    <SelectField
+                                        name="role"
+                                        control={form.control}
+                                        label="Role"
+                                        options={ROLE_OPTIONS}
+                                        disabledReason={
+                                            isCurrentUser ? 'Vlastní roli nelze změnit.' : undefined
+                                        }
+                                    />
+                                </FieldGroup>
+                            </DialogBody>
+                            <DialogFooter>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={handleCancel}
+                                    disabled={isPending}
+                                >
+                                    Zrušit
+                                </Button>
+                                <Button type="submit" size="sm" disabled={isPending}>
+                                    {isPending ? 'Ukládání…' : 'Uložit změny'}
+                                </Button>
+                            </DialogFooter>
+                        </Form>
+                    </TabsContent>
+
+                    <TabsContent value="activity">
+                        <DialogBody>
+                            <UserActivity user={user} />
+                        </DialogBody>
+                    </TabsContent>
+                </Tabs>
             </DialogContent>
         </Dialog>
     )

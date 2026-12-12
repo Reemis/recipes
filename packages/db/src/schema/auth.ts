@@ -1,6 +1,8 @@
+import { sql } from 'drizzle-orm'
 import {
     bigint,
     boolean,
+    check,
     index,
     integer,
     pgTable,
@@ -18,18 +20,26 @@ export type UserRole = (typeof USER_ROLES)[number]
 export const isUserRole = (value: string): value is UserRole =>
     USER_ROLES.some(role => role === value)
 
-export const users = pgTable('users', {
-    id: uuidPrimaryKey(),
-    name: text('name').notNull(),
-    email: text('email').notNull().unique(),
-    emailVerified: boolean('email_verified').notNull().default(false),
-    image: text('image'),
-    role: text('role').$type<UserRole>().notNull().default('ADMIN'),
-    lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
-    deletedAt: deletedAt(),
-    createdAt: createdAt(),
-    updatedAt: updatedAt(),
-})
+/** SQL výraz pro CHECK sloupce s rolí, ať DB nepřijme jinou hodnotu než `USER_ROLES`. */
+export const userRoleCheck = (column: string) =>
+    sql.raw(`${column} in (${USER_ROLES.map(role => `'${role}'`).join(', ')})`)
+
+export const users = pgTable(
+    'users',
+    {
+        id: uuidPrimaryKey(),
+        name: text('name').notNull(),
+        email: text('email').notNull().unique(),
+        emailVerified: boolean('email_verified').notNull().default(false),
+        image: text('image'),
+        role: text('role').$type<UserRole>().notNull().default('ADMIN'),
+        lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
+        deletedAt: deletedAt(),
+        createdAt: createdAt(),
+        updatedAt: updatedAt(),
+    },
+    () => [check('users_role_check', userRoleCheck('role'))],
+)
 
 export const sessions = pgTable(
     'sessions',

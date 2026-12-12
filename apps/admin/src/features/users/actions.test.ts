@@ -5,6 +5,7 @@ const OTHER = '01900000-0000-7000-8000-000000000002'
 const INVITATION = '01900000-0000-7000-8000-000000000003'
 
 const mocks = vi.hoisted(() => ({
+    loggedIn: true,
     session: { user: { id: '', name: 'Správce', role: 'SUPERADMIN' } },
     users: {
         getUserById: vi.fn(),
@@ -12,6 +13,7 @@ const mocks = vi.hoisted(() => ({
         updateUser: vi.fn(),
         deactivateUser: vi.fn(),
         reactivateUser: vi.fn(),
+        deletePasswordResetTokens: vi.fn(),
     },
     invitations: {
         createInvitation: vi.fn(),
@@ -27,7 +29,9 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@/env', () => ({ env: { NEXT_PUBLIC_ADMIN_URL: 'http://admin.test' } }))
-vi.mock('@/lib/auth/session', () => ({ getServerSession: async () => mocks.session }))
+vi.mock('@/lib/auth/session', () => ({
+    getServerSession: async () => (mocks.loggedIn ? mocks.session : null),
+}))
 vi.mock('@/lib/auth/config', () => ({
     auth: {
         $context: Promise.resolve({
@@ -41,6 +45,7 @@ vi.mock('@repo/email', () => ({ InvitationEmail: vi.fn(), sendEmail: mocks.sendE
 const {
     createInvitationAction,
     createInvitationLinkAction,
+    deleteInvitationAction,
     createPasswordResetLinkAction,
     deactivateUserAction,
     reactivateUserAction,
@@ -49,7 +54,17 @@ const {
     updateUserAction,
 } = await import('./actions')
 
-const invitation = { id: INVITATION, email: 'nova@example.com', role: 'ADMIN' }
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000
+
+/** Platnost pozvánky odeslané před `minutesAgo` minutami (platí 7 dní od odeslání). */
+const sentMinutesAgo = (minutesAgo: number) => new Date(Date.now() + WEEK_MS - minutesAgo * 60_000)
+
+const invitation = {
+    id: INVITATION,
+    email: 'nova@example.com',
+    role: 'ADMIN',
+    expiresAt: sentMinutesAgo(5),
+}
 
 const activeUser = (id: string, role = 'ADMIN') => ({
     id,
@@ -62,10 +77,15 @@ const activeUser = (id: string, role = 'ADMIN') => ({
 beforeEach(() => {
     vi.clearAllMocks()
     vi.spyOn(console, 'error').mockImplementation(() => {})
+    mocks.loggedIn = true
     mocks.session.user = { id: ME, name: 'Správce', role: 'SUPERADMIN' }
     mocks.sendEmail.mockResolvedValue(undefined)
     mocks.users.getUserByEmail.mockResolvedValue(null)
     mocks.invitations.getInvitationById.mockResolvedValue(invitation)
+    mocks.users.updateUser.mockResolvedValue('ok')
+    mocks.users.deactivateUser.mockResolvedValue('ok')
+    mocks.users.reactivateUser.mockResolvedValue('ok')
+    mocks.invitations.deleteInvitation.mockResolvedValue(true)
 })
 
 describe('oprávnění', () => {
@@ -81,6 +101,41 @@ describe('oprávnění', () => {
         expect(reactivated.serverError).toBe('Nedostatečná oprávnění')
         expect(mocks.users.updateUser).not.toHaveBeenCalled()
         expect(mocks.users.deactivateUser).not.toHaveBeenCalled()
+    })
+
+    it('Admin nevytvoří odkazy ani nezmění pozvánky', async () => {
+        mocks.session.user.role = 'ADMIN'
+
+        const results = await Promise.all([
+            createPasswordResetLinkAction({ userId: OTHER }),
+            resendInvitationAction({ invitationId: INVITATION }),
+            createInvitationLinkAction({ invitationId: INVITATION }),
+            deleteInvitationAction({ invitationId: INVITATION }),
+        ])
+
+        expect(results.map(result => result.serverError)).toEqual(
+            Array(4).fill('Nedostatečná oprávnění'),
+        )
+        expect(mocks.createVerificationValue).not.toHaveBeenCalled()
+        expect(mocks.invitations.renewInvitation).not.toHaveBeenCalled()
+        expect(mocks.invitations.deleteInvitation).not.toHaveBeenCalled()
+    })
+
+    it('bez přihlášení nic neudělá', async () => {
+        mocks.loggedIn = false
+
+        const result = await deactivateUserAction({ userId: OTHER })
+
+        expect(result.serverError).toBe('Musíte být přihlášeni')
+        expect(mocks.users.deactivateUser).not.toHaveBeenCalled()
+    })
+
+    it('neočekávanou chybu neukáže, jen obecnou hlášku', async () => {
+        mocks.users.reactivateUser.mockRejectedValue(new Error('Failed query: select … params: x'))
+
+        const result = await reactivateUserAction({ userId: OTHER })
+
+        expect(result.serverError).toBe('Nastala neočekávaná chyba, zkuste to prosím znovu')
     })
 })
 
@@ -102,7 +157,7 @@ describe('updateUserAction', () => {
 
         const result = await updateUserAction({ userId: ME, name: 'Já', role: 'ADMIN' })
 
-        expect(result.serverError).toBe('Nemůžeš změnit vlastní roli')
+        expect(result.serverError).toBe('Vlastní roli nelze změnit')
         expect(mocks.users.updateUser).not.toHaveBeenCalled()
     })
 
@@ -113,6 +168,24 @@ describe('updateUserAction', () => {
 
         expect(result.serverError).toBeUndefined()
         expect(mocks.users.updateUser).toHaveBeenCalled()
+    })
+
+    it('neexistujícího uživatele odmítne', async () => {
+        mocks.users.getUserById.mockResolvedValue(null)
+
+        const result = await updateUserAction({ userId: OTHER, name: 'Jana', role: 'ADMIN' })
+
+        expect(result.serverError).toBe('Uživatel neexistuje')
+        expect(mocks.users.updateUser).not.toHaveBeenCalled()
+    })
+
+    it('neodebere roli poslednímu Superadminovi', async () => {
+        mocks.users.getUserById.mockResolvedValue(activeUser(OTHER, 'SUPERADMIN'))
+        mocks.users.updateUser.mockResolvedValue('last-superadmin')
+
+        const result = await updateUserAction({ userId: OTHER, name: 'Jana', role: 'ADMIN' })
+
+        expect(result.serverError).toBe('Musí zůstat alespoň jeden aktivní Superadmin')
     })
 })
 
@@ -127,8 +200,33 @@ describe('deactivateUserAction', () => {
     it('sebe nedeaktivuje', async () => {
         const result = await deactivateUserAction({ userId: ME })
 
-        expect(result.serverError).toBe('Nemůžeš deaktivovat sám sebe')
+        expect(result.serverError).toBe('Vlastní účet nelze deaktivovat')
         expect(mocks.users.deactivateUser).not.toHaveBeenCalled()
+    })
+
+    it('nedeaktivuje posledního Superadmina', async () => {
+        mocks.users.deactivateUser.mockResolvedValue('last-superadmin')
+
+        const result = await deactivateUserAction({ userId: OTHER })
+
+        expect(result.serverError).toBe('Musí zůstat alespoň jeden aktivní Superadmin')
+    })
+})
+
+describe('reactivateUserAction', () => {
+    it('znovu aktivuje uživatele', async () => {
+        const result = await reactivateUserAction({ userId: OTHER })
+
+        expect(result.serverError).toBeUndefined()
+        expect(mocks.users.reactivateUser).toHaveBeenCalledWith(OTHER)
+    })
+
+    it('neexistujícího uživatele ohlásí', async () => {
+        mocks.users.reactivateUser.mockResolvedValue('not-found')
+
+        const result = await reactivateUserAction({ userId: OTHER })
+
+        expect(result.serverError).toBe('Uživatel neexistuje')
     })
 })
 
@@ -142,13 +240,14 @@ describe('createPasswordResetLinkAction', () => {
 
         expect(identifier).toMatch(/^reset-password:[0-9a-f]{64}$/)
         expect(value).toBe(OTHER)
+        expect(mocks.users.deletePasswordResetTokens).toHaveBeenCalledWith(OTHER)
         expect(result.data?.url).toBe(`http://admin.test/reset-password?token=${token}`)
     })
 
     it('pro sebe odkaz nevytvoří', async () => {
         const result = await createPasswordResetLinkAction({ userId: ME })
 
-        expect(result.serverError).toBe('Vlastní heslo si změň v profilu')
+        expect(result.serverError).toBe('Vlastní heslo změňte v profilu')
         expect(mocks.createVerificationValue).not.toHaveBeenCalled()
     })
 
@@ -218,6 +317,18 @@ describe('resendInvitationAction', () => {
         expect(mocks.sendEmail).toHaveBeenCalled()
     })
 
+    it('znovu odeslat jde nejdřív za minutu', async () => {
+        mocks.invitations.getInvitationById.mockResolvedValue({
+            ...invitation,
+            expiresAt: sentMinutesAgo(0),
+        })
+
+        const result = await resendInvitationAction({ invitationId: INVITATION })
+
+        expect(result.serverError).toBe('Pozvánku lze znovu odeslat nejdříve za minutu')
+        expect(mocks.sendEmail).not.toHaveBeenCalled()
+    })
+
     it('smaže pozvánku, když účet mezitím vznikl', async () => {
         mocks.users.getUserByEmail.mockResolvedValue({ id: ME })
 
@@ -266,5 +377,22 @@ describe('updateInvitationRoleAction', () => {
 
         expect(result.serverError).toBe('Nedostatečná oprávnění')
         expect(mocks.invitations.updateInvitationRole).not.toHaveBeenCalled()
+    })
+})
+
+describe('deleteInvitationAction', () => {
+    it('smaže pozvánku', async () => {
+        const result = await deleteInvitationAction({ invitationId: INVITATION })
+
+        expect(result.serverError).toBeUndefined()
+        expect(mocks.invitations.deleteInvitation).toHaveBeenCalledWith(INVITATION)
+    })
+
+    it('neexistující pozvánku ohlásí', async () => {
+        mocks.invitations.deleteInvitation.mockResolvedValue(false)
+
+        const result = await deleteInvitationAction({ invitationId: INVITATION })
+
+        expect(result.serverError).toBe('Pozvánka neexistuje')
     })
 })
