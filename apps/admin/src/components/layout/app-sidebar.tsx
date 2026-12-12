@@ -35,7 +35,7 @@ export const AppSidebar = (user: NavUserProps) => {
     }, [pathname, setOpenMobile])
 
     return (
-        <Sidebar collapsible="icon">
+        <Sidebar variant="inset" collapsible="icon">
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>

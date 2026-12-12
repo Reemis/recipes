@@ -56,6 +56,11 @@ scripts/
 - Base UI: místo `asChild` prop `render`. `<Link>` v `<Button>` s `nativeButton={false}`.
 - Nové shadcn komponenty: `npx shadcn@latest add <komponenta>`.
 - Barva značky: `bg-brand`, `text-brand`, `brand-dark` (v `globals.css`).
+- Tailwind 4: hodnoty jako proměnné v `:root` a `.dark`, napojení na utility v `@theme inline`,
+  vlastní utility přes `@utility`. Rozdíly světlého a tmavého režimu patří do tokenů, ne do
+  tříd `dark:` v komponentách. Vlastní utilita nesmí začínat jako barevná (`bg-…`, `text-…`),
+  jinak ji `cn` (tailwind-merge) vyhodnotí jako barvu a zahodí jinou třídu.
+- Karta s obsahem: `bg-inset surface-glow`, tokeny `--inset`, `--inset-glow`, `--inset-ring`.
 - Zlomy: výchozí Tailwind (`sm` 640, `md` 768, `lg` 1024, `xl` 1280, `2xl` 1536). V JS
   `Viewports` / `Media` z `@/constants` se stejnými hodnotami a `useMediaQuery(Media.mdDown)`
   z `@repo/hooks`, ať se JS a třídy `md:` přepínají na stejné šířce.
