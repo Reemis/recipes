@@ -106,6 +106,8 @@ better-auth, oprávnění jdou přes skutečné `protectedActionClient` a CASL.
   a konstanty z `@repo/db/schema`, ne z `@repo/db`: ten s sebou nese databázového klienta (`pg`).
 - Drizzle operátory (`eq`, `and`, …) importovat z `@repo/db`, ne z `drizzle-orm`
   (pnpm jinak může načíst druhou instanci a typy nesedí).
+- Zamčené pole ve formuláři přes `disabledReason` (např. `SelectField`): pole se vypne a pod ním
+  se ukáže zámek s důvodem. Nevypínat pole bez vysvětlení.
 - Base UI: místo `asChild` prop `render`. `<Link>` v `<Button>` s `nativeButton={false}`.
 - Nové shadcn komponenty: `npx shadcn@latest add <komponenta>`.
 - Barva značky: `bg-brand`, `text-brand`, `brand-dark` (v `globals.css`).
@@ -113,6 +115,10 @@ better-auth, oprávnění jdou přes skutečné `protectedActionClient` a CASL.
   vlastní utility přes `@utility`. Rozdíly světlého a tmavého režimu patří do tokenů, ne do
   tříd `dark:` v komponentách. Vlastní utilita nesmí začínat jako barevná (`bg-…`, `text-…`),
   jinak ji `cn` (tailwind-merge) vyhodnotí jako barvu a zahodí jinou třídu.
+- Dialogy: ztmavení `bg-overlay`, stín `shadow-dialog` (tokeny v `globals.css`), tlačítka
+  v `DialogFooter` / `AlertDialogFooter` se `size="sm"`.
+- Dialog vykreslovat vždy a řídit ho jen `open`, ne podmínkou `{open ? <Dialog/> : ''}`, jinak se
+  nepřehraje animace zavření. Formulář a výsledek akce čistit v `onOpenChangeComplete`.
 - Karta s obsahem: `bg-inset surface-glow`, tokeny `--inset`, `--inset-glow`, `--inset-ring`.
 - Zlomy: výchozí Tailwind (`sm` 640, `md` 768, `lg` 1024, `xl` 1280, `2xl` 1536). V JS
   `Viewports` / `Media` z `@/constants` se stejnými hodnotami a `useMediaQuery(Media.mdDown)`

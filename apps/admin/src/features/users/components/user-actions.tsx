@@ -49,7 +49,7 @@ import { InvitationRoleDialog } from './invitation-role-dialog'
 import { LinkRevealDialog, type RevealedLink } from './link-reveal-dialog'
 import { UserEditDialog } from './user-edit-dialog'
 
-type Confirm = 'deactivate' | 'deleteInvitation' | null
+type Confirm = 'deactivate' | 'deleteInvitation'
 
 type UserActionsProps = {
     user: users.UserAdminListItem
@@ -72,10 +72,18 @@ export const UserActions = ({
 }: UserActionsProps) => {
     const [editOpen, setEditOpen] = useState(false)
     const [roleOpen, setRoleOpen] = useState(false)
-    const [confirm, setConfirm] = useState<Confirm>(null)
+    // Typ potvrzení a odkaz zůstávají i po zavření, aby obsah nezmizel během animace.
+    const [confirm, setConfirm] = useState<Confirm>('deactivate')
+    const [confirmOpen, setConfirmOpen] = useState(false)
     const [revealedLink, setRevealedLink] = useState<RevealedLink | null>(null)
+    const [linkOpen, setLinkOpen] = useState(false)
 
-    const closeConfirm = () => setConfirm(null)
+    const closeConfirm = () => setConfirmOpen(false)
+
+    const showLink = (link: RevealedLink) => {
+        setRevealedLink(link)
+        setLinkOpen(true)
+    }
 
     const deactivate = useAction(deactivateUserAction, {
         onSuccess: () => {
@@ -89,11 +97,11 @@ export const UserActions = ({
         onError: showError,
     })
     const passwordResetLink = useAction(createPasswordResetLinkAction, {
-        onSuccess: ({ data }) => setRevealedLink(data),
+        onSuccess: ({ data }) => showLink(data),
         onError: showError,
     })
     const invitationLink = useAction(createInvitationLinkAction, {
-        onSuccess: ({ data }) => setRevealedLink(data),
+        onSuccess: ({ data }) => showLink(data),
         onError: showError,
     })
     const resendInvitation = useAction(resendInvitationAction, {
@@ -114,11 +122,17 @@ export const UserActions = ({
 
     const handleEdit = () => setEditOpen(true)
     const handleReactivate = () => reactivate.execute({ userId: user.id })
-    const handleDeactivateClick = () => setConfirm('deactivate')
+    const handleDeactivateClick = () => {
+        setConfirm('deactivate')
+        setConfirmOpen(true)
+    }
     const handlePasswordResetLink = () => passwordResetLink.execute({ userId: user.id })
     const handleRoleClick = () => setRoleOpen(true)
-    const handleLinkClose = () => setRevealedLink(null)
-    const handleDeleteInvitationClick = () => setConfirm('deleteInvitation')
+    const handleLinkClose = () => setLinkOpen(false)
+    const handleDeleteInvitationClick = () => {
+        setConfirm('deleteInvitation')
+        setConfirmOpen(true)
+    }
 
     const handleResend = () => {
         if (user.invitationId) {
@@ -167,7 +181,7 @@ export const UserActions = ({
                 >
                     <MoreHorizontal />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-52">
+                <DropdownMenuContent align="end" className="w-auto min-w-44">
                     {isInvitation ? (
                         <>
                             <DropdownMenuItem
@@ -256,18 +270,14 @@ export const UserActions = ({
                 </DropdownMenuContent>
             </DropdownMenu>
 
-            {editOpen ? (
-                <UserEditDialog
-                    user={user}
-                    isCurrentUser={isCurrentUser}
-                    open={editOpen}
-                    onOpenChange={setEditOpen}
-                />
-            ) : (
-                ''
-            )}
+            <UserEditDialog
+                user={user}
+                isCurrentUser={isCurrentUser}
+                open={editOpen}
+                onOpenChange={setEditOpen}
+            />
 
-            {roleOpen && user.invitationId ? (
+            {user.invitationId ? (
                 <InvitationRoleDialog
                     invitationId={user.invitationId}
                     email={user.email}
@@ -280,6 +290,7 @@ export const UserActions = ({
             )}
 
             <LinkRevealDialog
+                open={linkOpen}
                 link={revealedLink}
                 title={isInvitation ? 'Odkaz na aktivaci účtu' : 'Odkaz pro obnovu hesla'}
                 description={
@@ -290,30 +301,25 @@ export const UserActions = ({
                 onClose={handleLinkClose}
             />
 
-            <AlertDialog open={confirm !== null} onOpenChange={closeConfirm}>
+            <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
                 <AlertDialogContent>
-                    {confirm ? (
-                        <>
-                            <AlertDialogHeader>
-                                <AlertDialogTitle>{confirmTexts[confirm].title}</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                    {confirmTexts[confirm].description}
-                                </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                                <AlertDialogCancel>Zrušit</AlertDialogCancel>
-                                <AlertDialogAction
-                                    variant="destructive"
-                                    onClick={handleConfirm}
-                                    disabled={isConfirmPending}
-                                >
-                                    {confirmTexts[confirm].action}
-                                </AlertDialogAction>
-                            </AlertDialogFooter>
-                        </>
-                    ) : (
-                        ''
-                    )}
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>{confirmTexts[confirm].title}</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            {confirmTexts[confirm].description}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel size="sm">Zrušit</AlertDialogCancel>
+                        <AlertDialogAction
+                            size="sm"
+                            variant="destructive"
+                            onClick={handleConfirm}
+                            disabled={isConfirmPending}
+                        >
+                            {confirmTexts[confirm].action}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
         </>

@@ -36,20 +36,22 @@ export const InviteUserDialog = ({ trigger }: { trigger: ReactElement }) => {
     const { execute, isPending, result, reset } = useAction(createInvitationAction, {
         onSuccess: () => {
             toast.success('Pozvánka odeslána')
-            form.reset()
             setOpen(false)
         },
     })
 
-    const handleOpenChange = (nextOpen: boolean) => {
-        setOpen(nextOpen)
-        reset()
+    const handleCancel = () => setOpen(false)
+
+    // Až po doběhnutí animace zavření, jinak by se během ní obsah přepsal.
+    const handleOpenChangeComplete = (isOpen: boolean) => {
+        if (!isOpen) {
+            form.reset()
+            reset()
+        }
     }
 
-    const handleCancel = () => handleOpenChange(false)
-
     return (
-        <Dialog open={open} onOpenChange={handleOpenChange}>
+        <Dialog open={open} onOpenChange={setOpen} onOpenChangeComplete={handleOpenChangeComplete}>
             <DialogTrigger render={trigger} />
             <DialogContent>
                 <DialogHeader>
@@ -60,7 +62,7 @@ export const InviteUserDialog = ({ trigger }: { trigger: ReactElement }) => {
                     </DialogDescription>
                 </DialogHeader>
 
-                <Form onSubmit={form.handleSubmit(execute)} className="flex flex-col gap-4">
+                <Form onSubmit={form.handleSubmit(execute)} className="flex flex-col gap-5">
                     {result.serverError ? (
                         <Alert variant="destructive">
                             <AlertDescription>{result.serverError}</AlertDescription>
@@ -69,7 +71,7 @@ export const InviteUserDialog = ({ trigger }: { trigger: ReactElement }) => {
                         ''
                     )}
 
-                    <FieldGroup>
+                    <FieldGroup className="gap-5">
                         <InputField
                             name="email"
                             control={form.control}
@@ -88,13 +90,14 @@ export const InviteUserDialog = ({ trigger }: { trigger: ReactElement }) => {
                     <DialogFooter>
                         <Button
                             type="button"
+                            size="sm"
                             variant="outline"
                             onClick={handleCancel}
                             disabled={isPending}
                         >
                             Zrušit
                         </Button>
-                        <Button type="submit" disabled={isPending}>
+                        <Button type="submit" size="sm" disabled={isPending}>
                             {isPending ? 'Odesílání…' : 'Odeslat pozvánku'}
                         </Button>
                     </DialogFooter>

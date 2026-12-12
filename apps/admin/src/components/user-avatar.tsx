@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 type UserAvatarProps = {
     name: string
     email: string
-    size?: 'sm' | 'md'
+    size?: 'sm' | 'md' | 'lg'
 }
 
 /** Iniciály ze jména (u pozvánky bez jména z e-mailu). */
@@ -16,8 +16,23 @@ const getInitials = (name: string, email: string) =>
         .map(part => part.charAt(0).toUpperCase())
         .join('')
 
+const SIZE_CLASSES = {
+    sm: 'size-7 text-xs',
+    md: 'size-8 text-xs',
+    lg: 'size-13 text-base',
+}
+
+const RADIUS_CLASSES = {
+    sm: 'rounded-lg',
+    md: 'rounded-lg',
+    lg: 'rounded-xl',
+}
+
 export const UserAvatar = ({ name, email, size = 'md' }: UserAvatarProps) => (
-    <Avatar className={cn('rounded-lg', size === 'sm' ? 'size-7' : 'size-8')}>
-        <AvatarFallback className="rounded-lg text-xs">{getInitials(name, email)}</AvatarFallback>
+    // Rámeček avataru je pseudo-element s vlastním zaoblením, musí převzít zaoblení avataru.
+    <Avatar className={cn('after:rounded-[inherit]', SIZE_CLASSES[size], RADIUS_CLASSES[size])}>
+        <AvatarFallback className="rounded-[inherit] text-[length:inherit] font-medium">
+            {getInitials(name, email)}
+        </AvatarFallback>
     </Avatar>
 )

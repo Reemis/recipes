@@ -43,7 +43,7 @@ export const InvitationRoleDialog = ({
         defaultValues: { invitationId, role },
     })
 
-    const { execute, isPending, result } = useAction(updateInvitationRoleAction, {
+    const { execute, isPending, result, reset } = useAction(updateInvitationRoleAction, {
         onSuccess: () => {
             toast.success('Role pozvánky změněna')
             onOpenChange(false)
@@ -52,8 +52,20 @@ export const InvitationRoleDialog = ({
 
     const handleCancel = () => onOpenChange(false)
 
+    // Až po doběhnutí animace zavření, jinak by se během ní obsah přepsal.
+    const handleOpenChangeComplete = (isOpen: boolean) => {
+        if (!isOpen) {
+            form.reset({ invitationId, role })
+            reset()
+        }
+    }
+
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
+        <Dialog
+            open={open}
+            onOpenChange={onOpenChange}
+            onOpenChangeComplete={handleOpenChangeComplete}
+        >
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>Změnit roli pozvánky</DialogTitle>
@@ -63,7 +75,7 @@ export const InvitationRoleDialog = ({
                     </DialogDescription>
                 </DialogHeader>
 
-                <Form onSubmit={form.handleSubmit(execute)} className="flex flex-col gap-4">
+                <Form onSubmit={form.handleSubmit(execute)} className="flex flex-col gap-5">
                     {result.serverError ? (
                         <Alert variant="destructive">
                             <AlertDescription>{result.serverError}</AlertDescription>
@@ -72,7 +84,7 @@ export const InvitationRoleDialog = ({
                         ''
                     )}
 
-                    <FieldGroup>
+                    <FieldGroup className="gap-5">
                         <SelectField
                             name="role"
                             control={form.control}
@@ -84,13 +96,14 @@ export const InvitationRoleDialog = ({
                     <DialogFooter>
                         <Button
                             type="button"
+                            size="sm"
                             variant="outline"
                             onClick={handleCancel}
                             disabled={isPending}
                         >
                             Zrušit
                         </Button>
-                        <Button type="submit" disabled={isPending}>
+                        <Button type="submit" size="sm" disabled={isPending}>
                             {isPending ? 'Ukládání…' : 'Uložit'}
                         </Button>
                     </DialogFooter>

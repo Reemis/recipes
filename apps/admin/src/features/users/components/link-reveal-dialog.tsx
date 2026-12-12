@@ -19,7 +19,8 @@ export type RevealedLink = {
 }
 
 type LinkRevealDialogProps = {
-    /** `null` = dialog zavřený. */
+    open: boolean
+    /** Zůstává i po zavření, aby obsah nezmizel během animace. */
     link: RevealedLink | null
     title: string
     description: ReactNode
@@ -27,7 +28,13 @@ type LinkRevealDialogProps = {
 }
 
 /** Odkaz (aktivace pozvánky, obnova hesla) ke zkopírování a předání jinou cestou než e-mailem. */
-export const LinkRevealDialog = ({ link, title, description, onClose }: LinkRevealDialogProps) => {
+export const LinkRevealDialog = ({
+    open,
+    link,
+    title,
+    description,
+    onClose,
+}: LinkRevealDialogProps) => {
     const [copied, setCopied] = useState(false)
 
     const handleOpenChange = (open: boolean) => {
@@ -52,7 +59,7 @@ export const LinkRevealDialog = ({ link, title, description, onClose }: LinkReve
     }
 
     return (
-        <Dialog open={link !== null} onOpenChange={handleOpenChange}>
+        <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>{title}</DialogTitle>
@@ -73,10 +80,12 @@ export const LinkRevealDialog = ({ link, title, description, onClose }: LinkReve
                 )}
 
                 <DialogFooter>
-                    <Button variant="outline" onClick={handleCopy}>
+                    <Button variant="outline" size="sm" onClick={handleCopy}>
                         {copied ? 'Zkopírováno' : 'Kopírovat'}
                     </Button>
-                    <Button onClick={handleClose}>Hotovo</Button>
+                    <Button size="sm" onClick={handleClose}>
+                        Hotovo
+                    </Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

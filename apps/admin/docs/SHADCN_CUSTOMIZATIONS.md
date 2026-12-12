@@ -25,6 +25,9 @@ Anglické texty pro čtečky obrazovky jsou přeložené do češtiny.
 
 ## badge.tsx
 
+- **Hranatější rohy `rounded-sm`** (6 px) místo pilulky `rounded-4xl`, štítky stavů v tabulkách.
+- **`transition-colors`** místo `transition-all`.
+
 - **Varianty `success`, `warning`, `info`** s tónovanými barvami z `globals.css`, jako u `Alert`
   (stavy ve výpisu uživatelů).
 
@@ -34,9 +37,37 @@ Anglické texty pro čtečky obrazovky jsou přeložené do češtiny.
     info: 'bg-info-bg text-info-text',
     ```
 
+## alert-dialog.tsx
+
+- **Vzhled jako `dialog.tsx`:** podklad `bg-overlay` bez rozmazání, obsah `rounded-md p-4 gap-4`
+  se `shadow-dialog`, titulek `text-base font-semibold`, AlertDialogFooter s linkou
+  (`-mx-4 -mb-4 mt-1 border-t px-4 py-2.5`). Tlačítka v patičce předávat se `size="sm"`.
+
 ## dialog.tsx
 
 - **DialogContent a DialogFooter:** texty zavíracího tlačítka „Close“ → „Zavřít“.
+- **Vzhled (ostrý a hustý, podle Stripe):** podklad `bg-overlay` bez rozmazání, obsah
+  `rounded-md p-4 gap-4` se `shadow-dialog` (tokeny `--overlay` a `--shadow-dialog` v `globals.css`),
+  zavírací tlačítko `top-2.5 right-2.5`, hlavička `gap-1.5 pr-8`, titulek `text-base font-semibold`.
+- **DialogFooter s linkou:** `-mx-4 -mb-4 mt-1 border-t px-4 py-2.5` (přes celou šířku, odsazení
+  musí odpovídat `p-4` obsahu). Tlačítka v patičce se `size="sm"`.
+
+## dropdown-menu.tsx
+
+- **Položky s `cursor-pointer`** místo `cursor-default` (DropdownMenuItem, SubTrigger,
+  CheckboxItem, RadioItem). Globální `cursor: pointer` pro tlačítka v `globals.css` by třída
+  `cursor-default` přebila.
+
+## input.tsx
+
+- **Zakázané pole s přerušovaným okrajem a šedým podkladem** místo zprůhlednění:
+  `disabled:border-dashed disabled:bg-muted/60
+  disabled:text-muted-foreground dark:disabled:bg-input/50` místo `disabled:opacity-50`.
+
+## select.tsx
+
+- **SelectItem s `cursor-pointer`** místo `cursor-default`, stejně jako položky nabídky.
+- **Zakázaný SelectTrigger s přerušovaným okrajem a šedým podkladem** jako `input.tsx` místo `disabled:opacity-50`.
 
 ## sheet.tsx
 

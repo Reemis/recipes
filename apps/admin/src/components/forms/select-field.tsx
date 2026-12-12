@@ -1,5 +1,6 @@
 'use client'
 
+import { Lock } from 'lucide-react'
 import { Controller, type Control, type FieldPath, type FieldValues } from 'react-hook-form'
 
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
@@ -22,7 +23,8 @@ type SelectFieldProps<TValues extends FieldValues> = {
     label: string
     options: readonly SelectOption[]
     description?: string
-    disabled?: boolean
+    /** Pole je zamčené a pod ním je zámek s důvodem. */
+    disabledReason?: string
 }
 
 export const SelectField = <TValues extends FieldValues>({
@@ -31,7 +33,7 @@ export const SelectField = <TValues extends FieldValues>({
     label,
     options,
     description,
-    disabled,
+    disabledReason,
 }: SelectFieldProps<TValues>) => (
     <Controller
         name={name}
@@ -44,7 +46,7 @@ export const SelectField = <TValues extends FieldValues>({
                     items={options}
                     value={field.value}
                     onValueChange={field.onChange}
-                    disabled={disabled}
+                    disabled={Boolean(disabledReason)}
                 >
                     <SelectTrigger id={name} className="w-full" aria-invalid={fieldState.invalid}>
                         <SelectValue />
@@ -58,6 +60,14 @@ export const SelectField = <TValues extends FieldValues>({
                     </SelectContent>
                 </Select>
                 {description ? <FieldDescription>{description}</FieldDescription> : ''}
+                {disabledReason ? (
+                    <FieldDescription className="flex items-center gap-1.5 text-xs">
+                        <Lock className="size-3.5 shrink-0" aria-hidden />
+                        {disabledReason}
+                    </FieldDescription>
+                ) : (
+                    ''
+                )}
                 {fieldState.invalid ? <FieldError errors={[fieldState.error]} /> : ''}
             </Field>
         )}
