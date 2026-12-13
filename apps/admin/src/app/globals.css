@@ -192,4 +192,9 @@
     html {
         @apply font-sans;
     }
+    /* Přetažení za konec stránky (macOS, iOS) ukáže pozadí kořene. V administraci má mít barvu
+       sidebaru jako okraj kolem obsahu, ne bílou z body. */
+    html:has([data-slot='sidebar-wrapper']) {
+        @apply bg-sidebar;
+    }
 }
