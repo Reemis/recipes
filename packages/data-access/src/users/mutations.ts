@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { and, db, eq, isNull, sessions, users, verifications, type UserRole } from '@repo/db'
+import type { CropArea } from '@repo/files'
 
 /** `last-superadmin`: akce by odebrala posledního aktivního Superadmina. */
 export type UserMutationResult = 'ok' | 'not-found' | 'last-superadmin'
@@ -80,3 +81,32 @@ export const reactivateUser = async (id: string): Promise<UserMutationResult> =>
 export const deletePasswordResetTokens = async (userId: string) => {
     await db.delete(verifications).where(eq(verifications.value, userId))
 }
+
+/**
+ * Nastaví avatar (soubor, výřez a adresu varianty), `null` ho odebere. Vrací ID dřívějšího
+ * souboru avataru, aby ho volající mohl smazat i z úložiště.
+ */
+export const setUserAvatar = async (
+    userId: string,
+    avatar: { fileId: string; crop: CropArea; image: string } | null,
+): Promise<string | null> =>
+    db.transaction(async tx => {
+        const [current] = await tx
+            .select({ fileId: users.avatarFileId })
+            .from(users)
+            .where(eq(users.id, userId))
+            .for('update')
+
+        await tx
+            .update(users)
+            .set({
+                avatarFileId: avatar?.fileId ?? null,
+                avatarCrop: avatar?.crop ?? null,
+                image: avatar?.image ?? null,
+            })
+            .where(eq(users.id, userId))
+
+        const previousFileId = current?.fileId ?? null
+
+        return previousFileId === avatar?.fileId ? null : previousFileId
+    })

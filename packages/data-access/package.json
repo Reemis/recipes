@@ -16,7 +16,8 @@
     },
     "dependencies": {
         "@repo/db": "workspace:*",
-        "server-only": "^0.0.1"
+        "server-only": "^0.0.1",
+        "@repo/files": "workspace:*"
     },
     "devDependencies": {
         "typescript": "~6.0.3",

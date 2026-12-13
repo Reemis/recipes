@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { db, eq, users } from '@repo/db'
+import { and, db, eq, files, isNull, users } from '@repo/db'
 
 import type { UserAdminListItem, UserProfile } from './projections'
 
@@ -65,3 +65,15 @@ export const getUserByEmail = async (email: string): Promise<UserProfile | null>
         columns: PROFILE_COLUMNS,
         where: eq(users.email, email.toLowerCase()),
     })) ?? null
+
+/** Avatar uživatele: soubor a výřez, ze kterých se skládá `users.image`. */
+export const getUserAvatar = async (userId: string) => {
+    const [row] = await db
+        .select({ crop: users.avatarCrop, file: files })
+        .from(users)
+        .innerJoin(files, eq(files.id, users.avatarFileId))
+        .where(and(eq(users.id, userId), isNull(files.deletedAt)))
+        .limit(1)
+
+    return row ?? null
+}

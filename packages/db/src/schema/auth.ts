@@ -5,13 +5,18 @@ import {
     check,
     index,
     integer,
+    jsonb,
     pgTable,
     text,
     timestamp,
     uuid,
+    type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
 
+import type { CropArea } from '@repo/files'
+
 import { createdAt, deletedAt, updatedAt, uuidPrimaryKey } from './common'
+import { files } from './files'
 
 export const USER_ROLES = ['SUPERADMIN', 'ADMIN'] as const
 
@@ -31,7 +36,13 @@ export const users = pgTable(
         name: text('name').notNull(),
         email: text('email').notNull().unique(),
         emailVerified: boolean('email_verified').notNull().default(false),
+        /** Adresa varianty avataru (výřez a zmenšení), čte ji session i `UserAvatar`. */
         image: text('image'),
+        avatarFileId: uuid('avatar_file_id').references((): AnyPgColumn => files.id, {
+            onDelete: 'set null',
+        }),
+        /** Výřez avataru z originálu, `image` se z něj skládá. */
+        avatarCrop: jsonb('avatar_crop').$type<CropArea>(),
         role: text('role').$type<UserRole>().notNull().default('ADMIN'),
         lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
         deletedAt: deletedAt(),

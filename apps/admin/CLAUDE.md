@@ -37,6 +37,7 @@ src/
     auth/          # config (server), client, session (getServerSession, requireSession)
     schemas.ts     # sdílená zod pole (id, e-mail, jméno, heslo)
     date.ts        # siteDate (datum a čas v Europe/Prague)
+    files/         # nahrávání, úložiště, varianty obrázků přes Sharp, obsluha /api/files
     urls.ts        # všechny cesty
   env.ts
   proxy.ts         # bez session cookie přesměruje na /login
@@ -81,6 +82,34 @@ features/<funkce>/
 - Při nasazení za proxy nastavit `advanced.ipAddress.trustedProxies`, jinak better-auth
   IP z `x-forwarded-for` s více adresami ignoruje a rate limit nemá IP.
 
+## Soubory
+
+Nahrané soubory a varianty obrázků na vyžádání, adresy a typy sdílí `@repo/files`.
+
+- **Úložiště** na disku (`FILES_STORAGE_DIR`, výchozí `apps/admin/storage`, v gitu ignorované):
+  `originals/ab/cd/<uuid>/<název>` a `cache/` pro varianty a pracovní kopie. Na serveru musí ležet
+  na trvalém disku a patří do záloh.
+- **Tabulka `files`** (`hashPath`, SHA-256, typ, rozměry, kontext, kdo nahrál) a
+  `file_previous_paths`. Kontext (`FILE_CONTEXTS` v `@repo/db/schema`) určuje povolené typy
+  (`lib/files/config.ts`).
+- **Adresa varianty** (`getFileUrl` z `@repo/files`): `/api/files/ab/cd/<uuid>/foto.160x160.cover.webp`.
+  Transformace v názvu: rozměr (`160x160`, `800x`, `x600`), výřez v procentech (`crop_x_y_w_h`,
+  záporné a nad 100 = průhledné plátno), fit (`cover`, `contain`, `inside`, `exact`), kvalita
+  (`q80`) a formát z přípony (`webp`, `jpg`, `png`, `avif`). Výchozí WebP, kvalita 85, `inside`.
+- **Varianta vznikne při prvním požadavku** (výřez, zmenšení bez zvětšování, formát), uloží se do
+  cache a jde ven s `immutable` na rok. Velké obrázky (nad 2560 px) mají pracovní kopii, varianty
+  vznikají z ní. Routa je veřejná: strop rozměru 4096 px, 100 Mpx, kontrola výřezu a názvu.
+- **Nahrání** (`storeUpload`): typ podle obsahu (ne přípony), strop 15 MB, rozlišení, název.
+  Avatarům se odstraní metadata (EXIF s polohou). Záznam v DB zakládá volající, při chybě obsah
+  z disku smaže (`removeStored`).
+- **Nahrazení obsahu** (`replaceFile`): soubor si nechá ID, nový obsah dostane nový `hashPath`,
+  starý se zapíše do `file_previous_paths` a jeho adresy (i varianty) vrací 307 na nový. Starý
+  obsah se z disku smaže hned.
+- **Avatar** v profilu: soubor a výřez v `users.avatar_file_id` a `users.avatar_crop`, adresa
+  varianty 256 px v `users.image` (čte ji session i `UserAvatar`). Nahrání jde přes route
+  `/api/profile/avatar` (`multipart/form-data`, server akce mají limit těla 1 MB), soubor se
+  odešle až s výřezem. Starý soubor avataru se smaže.
+
 ## Oprávnění
 
 - Role `SUPERADMIN` a `ADMIN` (sloupec `users.role`), pravidla v `lib/acl.ts` přes CASL
@@ -101,7 +130,9 @@ features/<funkce>/
 
 ## Testy
 
-`pnpm --filter @repo/admin test` (Vitest): pravidla v `lib/acl.ts` a server akce (`features/*/actions.test.ts`).
+`pnpm --filter @repo/admin test` (Vitest): pravidla v `lib/acl.ts`, server akce
+(`features/*/actions.test.ts`) a soubory (`lib/files/*.test.ts`: Sharp nad generovanými
+obrázky, úložiště v dočasné složce).
 Datová vrstva má zatím jen testy bez DB (`packages/data-access`, tokeny pozvánek).
 Testy akcí mockují `@/lib/auth/session` (přihlášený uživatel a role), `@repo/data-access` a
 better-auth, oprávnění jdou přes skutečné `protectedActionClient` a CASL.

@@ -17,3 +17,6 @@ next-env.d.ts
 
 # E-maily uložené místo odeslání
 log/
+
+# Nahrané soubory a vygenerované varianty obrázků
+storage/

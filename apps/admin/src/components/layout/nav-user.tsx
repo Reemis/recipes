@@ -29,9 +29,10 @@ import { ThemeMenu } from './theme-menu'
 export type NavUserProps = {
     name: string
     email: string
+    image: string | null
 }
 
-export const NavUser = ({ name, email }: NavUserProps) => {
+export const NavUser = ({ name, email, image }: NavUserProps) => {
     const [signingOut, setSigningOut] = useState(false)
     const { isMobile } = useSidebar()
 
@@ -46,7 +47,7 @@ export const NavUser = ({ name, email }: NavUserProps) => {
             <SidebarMenuItem>
                 <DropdownMenu>
                     <DropdownMenuTrigger render={<SidebarMenuButton size="lg" />}>
-                        <UserAvatar name={name} email={email} />
+                        <UserAvatar name={name} email={email} image={image} />
                         <div className="grid flex-1 text-left text-sm leading-tight">
                             <span className="truncate font-medium">{name}</span>
                             <span className="text-muted-foreground truncate text-xs">{email}</span>

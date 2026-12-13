@@ -1,9 +1,11 @@
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { cn } from '@/lib/utils'
 
 type UserAvatarProps = {
     name: string
     email: string
+    /** Adresa varianty avataru (`users.image`), bez ní iniciály. */
+    image?: string | null
     size?: 'sm' | 'md' | 'lg'
 }
 
@@ -28,9 +30,10 @@ const RADIUS_CLASSES = {
     lg: 'rounded-xl',
 }
 
-export const UserAvatar = ({ name, email, size = 'md' }: UserAvatarProps) => (
+export const UserAvatar = ({ name, email, image, size = 'md' }: UserAvatarProps) => (
     // Rámeček avataru je pseudo-element s vlastním zaoblením, musí převzít zaoblení avataru.
     <Avatar className={cn('after:rounded-[inherit]', SIZE_CLASSES[size], RADIUS_CLASSES[size])}>
+        {image ? <AvatarImage src={image} alt="" className="rounded-[inherit]" /> : ''}
         <AvatarFallback className="rounded-[inherit] text-[length:inherit] font-medium">
             {getInitials(name, email)}
         </AvatarFallback>

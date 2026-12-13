@@ -18,7 +18,8 @@
     "EMAIL_SMTP_HOST",
     "EMAIL_SMTP_PORT",
     "EMAIL_SMTP_USER",
-    "EMAIL_SMTP_PASS"
+    "EMAIL_SMTP_PASS",
+    "FILES_STORAGE_DIR"
   ],
   "globalPassThroughEnv": [
     "ADMIN_PORT"

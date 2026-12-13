@@ -1,10 +1,13 @@
 import type { Metadata } from 'next'
 
+import { users } from '@repo/data-access'
+import { getFileUrl } from '@repo/files'
+
 import { PageContent } from '@/components/layout/page-content'
 import { PageHeader, PageHeaderTitle } from '@/components/layout/page-header'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { UserAvatar } from '@/components/user-avatar'
+import { AvatarField } from '@/features/profile/components/avatar-field'
 import { ChangePasswordForm } from '@/features/profile/components/change-password-form'
 import { ProfileForm } from '@/features/profile/components/profile-form'
 import { ROLE_LABELS, toUserRole } from '@/lib/acl'
@@ -15,8 +18,12 @@ export const metadata: Metadata = {
     title: 'Profil',
 }
 
+/** Náhled stávající fotky pro úpravu výřezu, výřez je v procentech, takže sedí i na zmenšenině. */
+const AVATAR_PREVIEW = { width: 1024, height: 1024 }
+
 export default async function ProfilePage() {
     const { user } = await requireSession()
+    const avatar = await users.getUserAvatar(user.id)
 
     return (
         <>
@@ -27,16 +34,24 @@ export default async function ProfilePage() {
                 <Card>
                     <CardHeader>
                         <CardTitle>Základní údaje</CardTitle>
-                        <CardDescription>Jméno, které vidí ostatní v administraci</CardDescription>
+                        <CardDescription>
+                            Fotka a jméno, které vidí ostatní v administraci
+                        </CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-6">
-                        <div className="flex items-center gap-3">
-                            <UserAvatar name={user.name} email={user.email} />
-                            <div className="text-sm">
-                                <p className="font-medium">{user.name}</p>
-                                <p className="text-muted-foreground">{user.email}</p>
-                            </div>
-                        </div>
+                        <AvatarField
+                            name={user.name}
+                            email={user.email}
+                            image={user.image ?? null}
+                            current={
+                                avatar
+                                    ? {
+                                          url: getFileUrl(avatar.file, AVATAR_PREVIEW),
+                                          crop: avatar.crop,
+                                      }
+                                    : null
+                            }
+                        />
 
                         <dl className="grid gap-4 text-sm sm:grid-cols-2">
                             <div>

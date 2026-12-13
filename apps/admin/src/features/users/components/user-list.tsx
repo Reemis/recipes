@@ -55,7 +55,12 @@ export const UserList = ({
                     <TableRow key={user.id}>
                         <TableCell>
                             <div className="flex items-center gap-3">
-                                <UserAvatar name={user.name} email={user.email} size="sm" />
+                                <UserAvatar
+                                    name={user.name}
+                                    email={user.email}
+                                    image={user.image}
+                                    size="sm"
+                                />
                                 <span className="font-medium">
                                     {user.name || (
                                         <span className="text-muted-foreground">

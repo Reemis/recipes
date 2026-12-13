@@ -15,7 +15,7 @@ type UserDialogHeaderProps = {
 /** Hlavička dialogů nad uživatelem nebo pozvánkou: avatar, jméno, e-mail, role a stav. */
 export const UserDialogHeader = ({ user, action }: UserDialogHeaderProps) => (
     <DialogHeader className="flex-row items-center gap-3.5 border-b-0 pt-4 pb-0">
-        <UserAvatar name={user.name} email={user.email} size="lg" />
+        <UserAvatar name={user.name} email={user.email} image={user.image} size="lg" />
         <div className="flex min-w-0 flex-col gap-1">
             <DialogTitle>
                 <span className="sr-only">{action} </span>

@@ -74,7 +74,8 @@ Anglické texty pro čtečky obrazovky jsou přeložené do češtiny.
 - **Vzhled (ostrý a hustý, podle Stripe):** podklad `bg-overlay` bez `backdrop-blur-xs`, obsah
   `overflow-hidden rounded-md` bez vlastního odsazení (místo `gap-6 rounded-xl p-6`) se
   `shadow-dialog`. Tokeny `--overlay` a `--shadow-dialog` jsou v `globals.css`. Zavírací
-  tlačítko `top-2.5 right-2.5` (místo `top-4 right-4`).
+  tlačítko `top-1.75 right-1.75` (místo `top-4 right-4`): 32 px tlačítko je tak svisle na
+  středu 46 px hlavičky (`py-3` + řádek titulku 22 px) a mezera nahoře i vpravo je stejná.
 - **Tři části místo odsazení celého obsahu**, každá s vlastním odsazením:
     - **DialogHeader** jako lišta s linkou: `flex flex-col gap-1 border-b px-4 py-3 pr-12`
       (místo `flex flex-col gap-2`). Nese jen titulek, popis patří do těla.
