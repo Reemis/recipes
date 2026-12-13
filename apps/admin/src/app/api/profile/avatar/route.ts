@@ -1,15 +1,11 @@
-import { cropSchema, removeAvatar, saveAvatar } from '@/features/profile/avatar'
+import { cropFieldSchema, removeAvatar, saveAvatar } from '@/features/profile/avatar'
 import { getServerSession } from '@/lib/auth/session'
+import { MAX_UPLOAD_BYTES } from '@/lib/files/limits'
 
 const UNEXPECTED_ERROR = 'Nastala neočekávaná chyba, zkuste to prosím znovu'
 
-const parseCrop = (value: FormDataEntryValue | null) => {
-    try {
-        return cropSchema.safeParse(JSON.parse(typeof value === 'string' ? value : ''))
-    } catch {
-        return cropSchema.safeParse(null)
-    }
-}
+/** Rezerva na hranice a hlavičky `multipart/form-data` kolem souboru. */
+const MAX_BODY_BYTES = MAX_UPLOAD_BYTES + 64 * 1024
 
 /**
  * Nahrání fotky s výřezem (`file` a `crop`), nebo jen nový výřez (`crop`). Route handler místo
@@ -22,8 +18,16 @@ export const POST = async (request: Request) => {
         return Response.json({ error: 'Musíte být přihlášeni' }, { status: 401 })
     }
 
+    // `formData()` načte celé tělo do paměti, velikost se proto hlídá dřív. Prohlížeč délku
+    // u `FormData` posílá vždy, tělo bez ní (chunked) se odmítne.
+    const length = Number(request.headers.get('content-length'))
+
+    if (!length || length > MAX_BODY_BYTES) {
+        return Response.json({ error: 'Fotka je příliš velká' }, { status: 413 })
+    }
+
     const form = await request.formData().catch(() => null)
-    const crop = parseCrop(form?.get('crop') ?? null)
+    const crop = cropFieldSchema.safeParse(form?.get('crop'))
 
     if (!form || !crop.success) {
         return Response.json({ error: 'Neplatný výřez fotky' }, { status: 400 })
@@ -34,7 +38,7 @@ export const POST = async (request: Request) => {
     try {
         const result = await saveAvatar(
             session.user.id,
-            file instanceof File && file.size > 0 ? file : null,
+            file instanceof File ? file : null,
             crop.data,
         )
 

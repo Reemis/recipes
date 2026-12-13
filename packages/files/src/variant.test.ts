@@ -73,6 +73,12 @@ describe('buildVariantFilename', () => {
         )
     })
 
+    it('u PNG kvalitu vynechá', () => {
+        expect(buildVariantFilename('foto', { width: 100, quality: 40, format: 'png' })).toBe(
+            'foto.100x.png',
+        )
+    })
+
     it('je zpětně čitelný přes parseVariantFilename', () => {
         const transforms = {
             width: 256,
@@ -99,9 +105,9 @@ describe('getFileUrl', () => {
         )
     })
 
-    it('SVG vždy jako originál', () => {
-        expect(getFileUrl({ ...file, filename: 'logo.svg' }, { width: 100 })).toBe(
-            '/api/files/01/9a/019a2b3c/logo.svg',
+    it('jen převod formátu je samotná přípona', () => {
+        expect(getFileUrl(file, { format: 'avif' })).toBe(
+            '/api/files/01/9a/019a2b3c/Moje%20foto.avif',
         )
     })
 

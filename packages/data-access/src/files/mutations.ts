@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { and, db, eq, filePreviousPaths, files, isNull } from '@repo/db'
+import { db, eq, filePreviousPaths, files } from '@repo/db'
 
 import type { FileRecord } from './reads'
 
@@ -11,19 +11,9 @@ export type FileContent = Pick<
 
 export type NewFile = FileContent & Pick<FileRecord, 'context' | 'uploadedById'>
 
-export const createFile = async (data: NewFile): Promise<FileRecord> => {
-    const [file] = await db.insert(files).values(data).returning()
-
-    if (!file) {
-        throw new Error('Záznam souboru se nepodařilo založit')
-    }
-
-    return file
-}
-
 /**
  * Nový obsah souboru (nový `hashPath`), starý `hashPath` se zapíše do historie, aby jeho adresy
- * vedly na nový obsah. `null`, když soubor neexistuje nebo je smazaný.
+ * vedly na nový obsah. `null`, když soubor neexistuje.
  */
 export const replaceFileContent = async (
     fileId: string,
@@ -31,11 +21,7 @@ export const replaceFileContent = async (
 ): Promise<{ previous: FileRecord; updated: FileRecord } | null> =>
     db.transaction(async tx => {
         // FOR UPDATE: dvě souběžná nahrazení nesmí zapsat do historie stejnou výchozí verzi.
-        const [previous] = await tx
-            .select()
-            .from(files)
-            .where(and(eq(files.id, fileId), isNull(files.deletedAt)))
-            .for('update')
+        const [previous] = await tx.select().from(files).where(eq(files.id, fileId)).for('update')
 
         if (!previous) {
             return null
@@ -57,11 +43,15 @@ export const replaceFileContent = async (
     })
 
 /**
- * Smaže záznam souboru i historii jeho umístění. Vrací všechna umístění (aktuální i dřívější),
- * ať je volající smaže z úložiště. Odkaz z avataru se vynuluje cizím klíčem.
+ * Smaže soubor i historii jeho umístění. Používaný soubor (avatar) smazat nejde, cizí klíč
+ * s `restrict` vyhodí chybu. Obsah z úložiště maže `removeContent` ještě uvnitř transakce: když
+ * selže, záznam zůstane a mazání jde zopakovat.
  */
-export const deleteFile = async (fileId: string): Promise<string[]> =>
-    db.transaction(async tx => {
+export const deleteFile = async (
+    fileId: string,
+    removeContent: (hashPaths: string[]) => Promise<void>,
+) => {
+    await db.transaction(async tx => {
         const previous = await tx
             .select({ hashPath: filePreviousPaths.hashPath })
             .from(filePreviousPaths)
@@ -71,5 +61,8 @@ export const deleteFile = async (fileId: string): Promise<string[]> =>
             .where(eq(files.id, fileId))
             .returning({ hashPath: files.hashPath })
 
-        return deleted ? [deleted.hashPath, ...previous.map(row => row.hashPath)] : []
+        if (deleted) {
+            await removeContent([deleted.hashPath, ...previous.map(row => row.hashPath)])
+        }
     })
+}

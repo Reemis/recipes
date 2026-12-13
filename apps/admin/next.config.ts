@@ -12,6 +12,7 @@ const nextConfig: NextConfig = {
         '@repo/date',
         '@repo/db',
         '@repo/email',
+        '@repo/files',
         '@repo/hooks',
     ],
     experimental: {

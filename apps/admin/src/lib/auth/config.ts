@@ -79,9 +79,17 @@ export const auth = betterAuth({
     },
     hooks: {
         // Registrace přes HTTP je zakázaná. Ze serveru (auth.api.signUpEmail, bez request) projde.
+        // Úprava uživatele taky: jméno a fotka mají vlastní validaci (profil a `/api/profile/avatar`),
+        // `/update-user` by přijal libovolné jméno i adresu obrázku z cizího serveru.
         before: createAuthMiddleware(async ctx => {
             if (ctx.path.startsWith('/sign-up') && ctx.request) {
                 throw new APIError('FORBIDDEN', { message: 'Registrace není povolená' })
+            }
+
+            if (ctx.path === '/update-user' && ctx.request) {
+                throw new APIError('FORBIDDEN', {
+                    message: 'Úprava profilu touto cestou není povolená',
+                })
             }
         }),
     },

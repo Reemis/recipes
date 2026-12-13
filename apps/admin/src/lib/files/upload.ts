@@ -7,13 +7,11 @@ import type { FileContext } from '@repo/db/schema'
 
 import { filesConfig } from './config'
 import {
-    BASE_IMAGE_FILENAME,
+    BASE_IMAGE_PATH,
     generateBaseImage,
     getBaseImageSize,
-    isTransformable,
     readImageSize,
     stripImageMetadata,
-    type ImageSize,
 } from './images'
 import { createStorage } from './storage'
 import {
@@ -31,18 +29,17 @@ export const storage = {
 
 export type UploadResult = { ok: true; content: files.FileContent } | { ok: false; error: string }
 
-/** Umístění obsahu: náhodné UUID, první čtyři znaky rozloží soubory do podsložek. */
-const createHashPath = () => {
-    const id = randomUUID()
-
-    return `${id.slice(0, 2)}/${id.slice(2, 4)}/${id}`
-}
+const UNREADABLE_IMAGE = 'Obrázek se nepodařilo načíst.'
 
 /**
- * Uloží nahraný soubor do úložiště (záznam v databázi zakládá volající). Kontroly: velikost,
- * typ podle obsahu, název, rozlišení obrázku. Velkým obrázkům rovnou vytvoří pracovní kopii.
+ * Uloží nahraný obrázek do úložiště (záznam v databázi zakládá volající). Kontroly: velikost,
+ * typ podle obsahu, název, rozlišení. Velkým obrázkům rovnou vytvoří pracovní kopii.
  */
 export const storeUpload = async (file: File, context: FileContext): Promise<UploadResult> => {
+    if (file.size === 0) {
+        return { ok: false, error: 'Soubor je prázdný.' }
+    }
+
     const sizeResult = validateFileSize(file.size)
 
     if (!sizeResult.valid) {
@@ -64,38 +61,42 @@ export const storeUpload = async (file: File, context: FileContext): Promise<Upl
         return { ok: false, error: filenameResult.error }
     }
 
-    let imageSize: ImageSize | null = null
+    // Hlavička se přečte bez dekódování, rozlišení se tak ověří dřív, než obrázek zabere paměť.
+    const imageSize = await readImageSize(buffer).catch(() => null)
 
-    if (isTransformable(mime.mimeType)) {
-        imageSize = await readImageSize(buffer).catch(() => null)
+    if (!imageSize) {
+        return { ok: false, error: UNREADABLE_IMAGE }
+    }
 
-        if (!imageSize) {
-            return { ok: false, error: 'Obrázek se nepodařilo načíst.' }
-        }
-
-        const maxPixels = filesConfig.limits.maxInputPixels
-
-        if (imageSize.width * imageSize.height > maxPixels) {
-            return {
-                ok: false,
-                error: `Obrázek má příliš vysoké rozlišení, nejvýš ${maxPixels / 1_000_000} Mpx.`,
-            }
-        }
-
-        if (contextConfig.stripMetadata) {
-            buffer = await stripImageMetadata(buffer, mime.mimeType)
+    if (imageSize.width * imageSize.height > contextConfig.maxPixels) {
+        return {
+            ok: false,
+            error: `Obrázek má příliš vysoké rozlišení, nejvýš ${contextConfig.maxPixels / 1_000_000} Mpx.`,
         }
     }
 
-    const hashPath = createHashPath()
+    // Poškozený obrázek (useknutý JPEG) má čitelnou hlavičku, selže až dekódování.
+    if (contextConfig.stripMetadata) {
+        const stripped = await stripImageMetadata(buffer, mime.mimeType).catch(() => null)
+
+        if (!stripped) {
+            return { ok: false, error: UNREADABLE_IMAGE }
+        }
+
+        buffer = stripped
+    }
+
+    // Náhodné UUID, první čtyři znaky rozloží soubory do podsložek.
+    const id = randomUUID()
+    const hashPath = `${id.slice(0, 2)}/${id.slice(2, 4)}/${id}`
 
     await storage.originals.save(`${hashPath}/${filename}`, buffer)
 
     // Bez pracovní kopie se varianty vyrobí z originálu, upload kvůli ní neselže.
-    if (imageSize && getBaseImageSize(mime.mimeType, imageSize)) {
+    if (getBaseImageSize(imageSize)) {
         try {
             await storage.cache.save(
-                `${hashPath}/${BASE_IMAGE_FILENAME}`,
+                `${hashPath}/${BASE_IMAGE_PATH}`,
                 await generateBaseImage(buffer),
             )
         } catch (error) {
@@ -111,8 +112,8 @@ export const storeUpload = async (file: File, context: FileContext): Promise<Upl
             filename,
             mimeType: mime.mimeType,
             size: buffer.length,
-            width: imageSize?.width ?? null,
-            height: imageSize?.height ?? null,
+            width: imageSize.width,
+            height: imageSize.height,
         },
     }
 }
@@ -125,19 +126,20 @@ export const removeStored = async (hashPath: string) => {
     ])
 }
 
-/** Smaže soubor z databáze i z úložiště, včetně obsahu před nahrazením. */
-export const deleteStoredFile = async (fileId: string) => {
-    const hashPaths = await files.deleteFile(fileId)
-
-    await Promise.all(hashPaths.map(removeStored))
-}
-
-const mimeFamily = (mimeType: string) => mimeType.split('/')[0]
+/**
+ * Smaže soubor z databáze i z úložiště, včetně obsahu před nahrazením. Používaný soubor smazat
+ * nejde (vyhodí chybu).
+ */
+export const deleteStoredFile = (fileId: string) =>
+    files.deleteFile(fileId, async hashPaths => {
+        await Promise.all(hashPaths.map(removeStored))
+    })
 
 /**
- * Nový obsah souboru se zachováním ID, popisu a míst použití. Nový obsah dostane nové umístění,
- * staré se zapíše do historie a adresy na něj (i varianty) server přesměruje. Starý obsah se
- * z disku smaže hned.
+ * Nový obsah souboru se zachováním ID a míst použití. Nový obsah dostane nové umístění, staré
+ * se zapíše do historie a adresy na něj (i varianty) server přesměruje. Starý obsah se z disku
+ * smaže hned. Uložené adresy variant (`users.image`) zůstávají na starém umístění a jdou přes
+ * přesměrování, volající je má přepsat.
  */
 export const replaceFile = async (
     fileId: string,
@@ -153,12 +155,6 @@ export const replaceFile = async (
 
     if (!stored.ok) {
         return stored
-    }
-
-    if (mimeFamily(stored.content.mimeType) !== mimeFamily(current.mimeType)) {
-        await removeStored(stored.content.hashPath)
-
-        return { ok: false, error: 'Soubor jde nahradit jen souborem stejného druhu.' }
     }
 
     // Bez záznamu v databázi by nový obsah zůstal v úložišti osiřelý.

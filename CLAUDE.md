@@ -38,7 +38,8 @@ pnpm db:migrate
 
 - Schéma v `@repo/db`, změny vždy přes `db:generate` + `db:migrate`.
 - ID: `uuidPrimaryKey()`, výchozí hodnotu generuje `uuidv7()` v PostgreSQL 18.
-- Soft delete: `deletedAt`, čtení filtrovat `isNull(table.deletedAt)`.
+- Soft delete: `deletedAt`, čtení filtrovat `isNull(table.deletedAt)`. Výjimka: `files` se mažou tvrdě
+  (obsah na disku, viz `apps/admin/CLAUDE.md`).
 - Rozšíření `unaccent` a `pg_trgm` pro vyhledávání bez diakritiky a s překlepy.
 
 ## E-maily

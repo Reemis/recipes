@@ -5,7 +5,7 @@ import { fileTypeFromBuffer } from 'file-type'
 import type { ImageTransforms } from '@repo/files'
 
 import { filesConfig, MIME_EXTENSIONS } from './config'
-import { formatBytes } from './limits'
+import { formatBytes, type ImageMimeType } from './limits'
 
 export type ValidationResult = { valid: true } | { valid: false; error: string }
 
@@ -51,29 +51,31 @@ export const validateFileSize = (size: number): ValidationResult =>
  */
 export const detectMimeType = async (
     buffer: Buffer,
-    allowed: readonly string[],
-): Promise<{ valid: true; mimeType: string } | { valid: false; error: string }> => {
+    allowed: readonly ImageMimeType[],
+): Promise<{ valid: true; mimeType: ImageMimeType } | { valid: false; error: string }> => {
     const detected = await fileTypeFromBuffer(buffer)
 
     if (!detected) {
         return { valid: false, error: 'Typ souboru se nepodařilo rozpoznat.' }
     }
 
-    if (!allowed.includes(detected.mime)) {
+    const mimeType = allowed.find(type => type === detected.mime)
+
+    if (!mimeType) {
         return { valid: false, error: 'Tento typ souboru tu nahrát nejde.' }
     }
 
-    return { valid: true, mimeType: detected.mime }
+    return { valid: true, mimeType }
 }
 
 /** Přípona podle skutečného typu, ať `foto.png` s obsahem JPEG nemá zavádějící název. */
-export const withMimeExtension = (filename: string, mimeType: string) => {
+export const withMimeExtension = (filename: string, mimeType: ImageMimeType) => {
     const extension = MIME_EXTENSIONS[mimeType]
     const lastDot = filename.lastIndexOf('.')
     const stem = lastDot > 0 ? filename.slice(0, lastDot) : filename
     const current = lastDot > 0 ? filename.slice(lastDot + 1).toLowerCase() : ''
 
-    if (!extension || current === extension || (extension === 'jpg' && current === 'jpeg')) {
+    if (current === extension || (extension === 'jpg' && current === 'jpeg')) {
         return filename
     }
 

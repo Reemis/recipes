@@ -4,7 +4,9 @@ export {
     deactivateUser,
     deletePasswordResetTokens,
     reactivateUser,
-    setUserAvatar,
+    removeUserAvatar,
+    replaceUserAvatar,
+    updateUserAvatarCrop,
     updateUser,
     type UserMutationResult,
 } from './mutations'

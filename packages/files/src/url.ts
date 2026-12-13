@@ -11,14 +11,9 @@ export const FILES_ROUTE = '/api/files'
  * getFileUrl(file, { width: 160, height: 160, fit: 'cover' }) // …/foto.160x160.cover.webp
  */
 export const getFileUrl = (file: StoredFile, transforms?: ImageTransforms) => {
-    const base = `${FILES_ROUTE}/${file.hashPath}`
+    const filename = transforms
+        ? buildVariantFilename(filenameStem(file.filename), transforms)
+        : file.filename
 
-    // SVG je vektor, transformace by server stejně ignoroval.
-    if (!transforms || file.filename.toLowerCase().endsWith('.svg')) {
-        return `${base}/${encodeURIComponent(file.filename)}`
-    }
-
-    const variant = buildVariantFilename(filenameStem(file.filename), transforms)
-
-    return `${base}/${encodeURIComponent(variant)}`
+    return `${FILES_ROUTE}/${file.hashPath}/${encodeURIComponent(filename)}`
 }

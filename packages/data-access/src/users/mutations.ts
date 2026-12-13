@@ -1,7 +1,9 @@
 import 'server-only'
 
-import { and, db, eq, isNull, sessions, users, verifications, type UserRole } from '@repo/db'
-import type { CropArea } from '@repo/files'
+import { and, db, eq, files, isNull, sessions, users, verifications, type UserRole } from '@repo/db'
+import type { CropArea, StoredFile } from '@repo/files'
+
+import type { NewFile } from '../files/mutations'
 
 /** `last-superadmin`: akce by odebrala posledního aktivního Superadmina. */
 export type UserMutationResult = 'ok' | 'not-found' | 'last-superadmin'
@@ -82,31 +84,81 @@ export const deletePasswordResetTokens = async (userId: string) => {
     await db.delete(verifications).where(eq(verifications.value, userId))
 }
 
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
+
+/** Zamkne uživatele, ať souběžné změny avataru (dvě záložky, dvojklik) jdou po sobě. */
+const lockAvatar = async (tx: Transaction, userId: string) => {
+    const [row] = await tx
+        .select({ fileId: users.avatarFileId })
+        .from(users)
+        .where(eq(users.id, userId))
+        .for('update')
+
+    return row?.fileId ?? null
+}
+
 /**
- * Nastaví avatar (soubor, výřez a adresu varianty), `null` ho odebere. Vrací ID dřívějšího
- * souboru avataru, aby ho volající mohl smazat i z úložiště.
+ * Založí záznam nahrané fotky a nastaví ji jako avatar, obojí v jedné transakci. Vrací ID
+ * dřívějšího souboru avataru, aby ho volající smazal.
  */
-export const setUserAvatar = async (
+export const replaceUserAvatar = async (
     userId: string,
-    avatar: { fileId: string; crop: CropArea; image: string } | null,
+    avatar: { file: NewFile; crop: CropArea; image: string },
 ): Promise<string | null> =>
     db.transaction(async tx => {
-        const [current] = await tx
-            .select({ fileId: users.avatarFileId })
-            .from(users)
-            .where(eq(users.id, userId))
-            .for('update')
+        const previousFileId = await lockAvatar(tx, userId)
+        const [file] = await tx.insert(files).values(avatar.file).returning({ id: files.id })
+
+        if (!file) {
+            throw new Error('Záznam souboru se nepodařilo založit')
+        }
 
         await tx
             .update(users)
-            .set({
-                avatarFileId: avatar?.fileId ?? null,
-                avatarCrop: avatar?.crop ?? null,
-                image: avatar?.image ?? null,
-            })
+            .set({ avatarFileId: file.id, avatarCrop: avatar.crop, image: avatar.image })
             .where(eq(users.id, userId))
 
-        const previousFileId = current?.fileId ?? null
+        return previousFileId
+    })
 
-        return previousFileId === avatar?.fileId ? null : previousFileId
+/**
+ * Nový výřez stávajícího avataru. Soubor se čte až pod zámkem, souběžné nahrání nové fotky tak
+ * nejde přepsat starým souborem. `toImage` sestaví adresu varianty, `null` = avatar není.
+ */
+export const updateUserAvatarCrop = async (
+    userId: string,
+    crop: CropArea,
+    toImage: (file: StoredFile) => string,
+): Promise<string | null> =>
+    db.transaction(async tx => {
+        const fileId = await lockAvatar(tx, userId)
+        const file = fileId
+            ? await tx.query.files.findFirst({
+                  columns: { hashPath: true, filename: true },
+                  where: eq(files.id, fileId),
+              })
+            : null
+
+        if (!file) {
+            return null
+        }
+
+        const image = toImage(file)
+
+        await tx.update(users).set({ avatarCrop: crop, image }).where(eq(users.id, userId))
+
+        return image
+    })
+
+/** Odebere avatar. Vrací ID jeho souboru, aby ho volající smazal. */
+export const removeUserAvatar = async (userId: string): Promise<string | null> =>
+    db.transaction(async tx => {
+        const fileId = await lockAvatar(tx, userId)
+
+        await tx
+            .update(users)
+            .set({ avatarFileId: null, avatarCrop: null, image: null })
+            .where(eq(users.id, userId))
+
+        return fileId
     })

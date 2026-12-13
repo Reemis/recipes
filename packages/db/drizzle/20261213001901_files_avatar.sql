@@ -15,8 +15,6 @@ CREATE TABLE "files" (
 	"height" integer,
 	"context" text NOT NULL,
 	"uploaded_by_id" uuid NOT NULL,
-	"alt" text,
-	"deleted_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "files_hash_path_unique" UNIQUE("hash_path"),
@@ -29,4 +27,4 @@ ALTER TABLE "file_previous_paths" ADD CONSTRAINT "file_previous_paths_file_id_fi
 ALTER TABLE "files" ADD CONSTRAINT "files_uploaded_by_id_users_id_fk" FOREIGN KEY ("uploaded_by_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "file_previous_paths_file_id_idx" ON "file_previous_paths" USING btree ("file_id");--> statement-breakpoint
 CREATE INDEX "files_uploaded_by_id_idx" ON "files" USING btree ("uploaded_by_id");--> statement-breakpoint
-ALTER TABLE "users" ADD CONSTRAINT "users_avatar_file_id_files_id_fk" FOREIGN KEY ("avatar_file_id") REFERENCES "public"."files"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "users" ADD CONSTRAINT "users_avatar_file_id_files_id_fk" FOREIGN KEY ("avatar_file_id") REFERENCES "public"."files"("id") ON DELETE restrict ON UPDATE no action;

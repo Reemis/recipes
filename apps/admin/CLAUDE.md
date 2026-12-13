@@ -44,6 +44,7 @@ src/
 log/mails/          # e-maily uložené místo odeslání (EMAIL_TRANSPORT=log), v gitu ignorované
 scripts/
   create-user.ts   # pnpm user:create <e-mail> <heslo> <jméno>
+  cleanup-files.ts # pnpm files:cleanup [--delete], obsah úložiště bez záznamu v DB
 test/               # pomocné soubory Vitestu
 ```
 
@@ -86,29 +87,43 @@ features/<funkce>/
 
 Nahrané soubory a varianty obrázků na vyžádání, adresy a typy sdílí `@repo/files`.
 
-- **Úložiště** na disku (`FILES_STORAGE_DIR`, výchozí `apps/admin/storage`, v gitu ignorované):
-  `originals/ab/cd/<uuid>/<název>` a `cache/` pro varianty a pracovní kopie. Na serveru musí ležet
-  na trvalém disku a patří do záloh.
+- **Úložiště** na disku (`FILES_STORAGE_DIR`, výchozí `apps/admin/storage`, v gitu ignorované,
+  v produkci povinné): `originals/ab/cd/<uuid>/<název>` a `cache/` pro varianty a pracovní kopie
+  (`cache/ab/cd/<uuid>/base/2560.webp`). Na serveru musí ležet na trvalém disku a patří do záloh.
 - **Tabulka `files`** (`hashPath`, SHA-256, typ, rozměry, kontext, kdo nahrál) a
   `file_previous_paths`. Kontext (`FILE_CONTEXTS` v `@repo/db/schema`) určuje povolené typy
-  (`lib/files/config.ts`).
+  (`lib/files/config.ts`), zatím jen JPEG, PNG a WebP.
 - **Adresa varianty** (`getFileUrl` z `@repo/files`): `/api/files/ab/cd/<uuid>/foto.160x160.cover.webp`.
   Transformace v názvu: rozměr (`160x160`, `800x`, `x600`), výřez v procentech (`crop_x_y_w_h`,
   záporné a nad 100 = průhledné plátno), fit (`cover`, `contain`, `inside`, `exact`), kvalita
-  (`q80`) a formát z přípony (`webp`, `jpg`, `png`, `avif`). Výchozí WebP, kvalita 85, `inside`.
+  (`q80`, u PNG se vynechává) a formát z přípony (`webp`, `jpg`, `png`, `avif`). Výchozí WebP,
+  kvalita 85, `inside`. Jen převod formátu je samotná přípona (`foto.avif`).
 - **Varianta vznikne při prvním požadavku** (výřez, zmenšení bez zvětšování, formát), uloží se do
   cache a jde ven s `immutable` na rok. Velké obrázky (nad 2560 px) mají pracovní kopii, varianty
-  vznikají z ní. Routa je veřejná: strop rozměru 4096 px, 100 Mpx, kontrola výřezu a názvu.
-- **Nahrání** (`storeUpload`): typ podle obsahu (ne přípony), strop 15 MB, rozlišení, název.
-  Avatarům se odstraní metadata (EXIF s polohou). Záznam v DB zakládá volající, při chybě obsah
-  z disku smaže (`removeStored`).
+  vznikají z ní. Routa je veřejná, proto: strop rozměru 4096 px a 100 Mpx, kontrola výřezu
+  a názvu, tvar `ab/cd/<uuid>` před dotazem do DB, nejvýš 2 varianty se generují souběžně
+  (fronta 20, pak 503) a do cache se uloží nejvýš 100 variant jednoho souboru (další se jen vrátí).
+  Selhání zápisu do cache odpověď neshodí.
+- **Nahrání** (`storeUpload`): typ podle obsahu (ne přípony), strop 15 MB, rozlišení podle
+  kontextu (avatar 50 Mpx), název nejvýš 180 B. Prázdný a poškozený obrázek se odmítne.
+  Avatarům se odstraní metadata (EXIF s polohou).
 - **Nahrazení obsahu** (`replaceFile`): soubor si nechá ID, nový obsah dostane nový `hashPath`,
   starý se zapíše do `file_previous_paths` a jeho adresy (i varianty) vrací 307 na nový. Starý
-  obsah se z disku smaže hned.
+  obsah se z disku smaže hned. Uložené adresy variant (`users.image`) musí přepsat volající.
+- **Mazání je tvrdé** (bez `deletedAt`): `deleteStoredFile` maže obsah z disku uvnitř transakce,
+  při selhání záznam zůstane a mazání jde zopakovat. Používaný soubor smazat nejde (cizí klíče
+  s `restrict`). Obsah bez záznamu (pád procesu mezi zápisem na disk a do DB) najde
+  `pnpm --filter @repo/admin files:cleanup`, smaže ho s `--delete` (jen starší než hodina).
 - **Avatar** v profilu: soubor a výřez v `users.avatar_file_id` a `users.avatar_crop`, adresa
   varianty 256 px v `users.image` (čte ji session i `UserAvatar`). Nahrání jde přes route
-  `/api/profile/avatar` (`multipart/form-data`, server akce mají limit těla 1 MB), soubor se
-  odešle až s výřezem. Starý soubor avataru se smaže.
+  `/api/profile/avatar` (`multipart/form-data`, server akce mají limit těla 1 MB, tělo nad 15 MB
+  odmítne podle `Content-Length`), soubor se odešle až s výřezem. Záznam souboru a nastavení
+  avataru jsou v jedné transakci, změna výřezu čte soubor pod zámkem uživatele. Starý soubor
+  avataru se smaže. better-auth `/update-user` je přes HTTP zakázaný (obešel by validaci).
+- **Dialog výřezu** (`avatar-crop-dialog.tsx`, react-easy-crop): výřez se počítá z polohy
+  a přiblížení (ne z `onCropAreaChange`, ten by každý pohyb vykreslil dvakrát), fotka nad 2048 px
+  se pro dialog zmenší v prohlížeči. Dialog nemá zvětšovací animaci (cropper by změřil menší
+  plochu) a čtverec cropperu má `minHeight: 0` (jinak by se fotka na výšku zacyklila).
 
 ## Oprávnění
 
@@ -133,6 +148,8 @@ Nahrané soubory a varianty obrázků na vyžádání, adresy a typy sdílí `@r
 `pnpm --filter @repo/admin test` (Vitest): pravidla v `lib/acl.ts`, server akce
 (`features/*/actions.test.ts`) a soubory (`lib/files/*.test.ts`: Sharp nad generovanými
 obrázky, úložiště v dočasné složce).
+Uložení avataru a jeho routa mají testy v `features/profile/avatar.test.ts` a
+`app/api/profile/avatar/route.test.ts`.
 Datová vrstva má zatím jen testy bez DB (`packages/data-access`, tokeny pozvánek).
 Testy akcí mockují `@/lib/auth/session` (přihlášený uživatel a role), `@repo/data-access` a
 better-auth, oprávnění jdou přes skutečné `protectedActionClient` a CASL.

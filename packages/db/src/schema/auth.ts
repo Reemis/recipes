@@ -39,7 +39,7 @@ export const users = pgTable(
         /** Adresa varianty avataru (výřez a zmenšení), čte ji session i `UserAvatar`. */
         image: text('image'),
         avatarFileId: uuid('avatar_file_id').references((): AnyPgColumn => files.id, {
-            onDelete: 'set null',
+            onDelete: 'restrict',
         }),
         /** Výřez avataru z originálu, `image` se z něj skládá. */
         avatarCrop: jsonb('avatar_crop').$type<CropArea>(),

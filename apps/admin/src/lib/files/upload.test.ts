@@ -27,6 +27,12 @@ const jpeg = (width: number, height: number) =>
         .withMetadata({ orientation: 6 })
         .toBuffer()
 
+const exists = (relative: string) =>
+    storage.originals.read(relative).then(
+        () => true,
+        () => false,
+    )
+
 const toFile = (buffer: Buffer, name: string) => new File([new Uint8Array(buffer)], name)
 
 beforeEach(async () => {
@@ -72,7 +78,12 @@ describe('storeUpload', () => {
             throw new Error(result.error)
         }
 
-        expect(await storage.cache.exists(`${result.content.hashPath}/_base.2560.webp`)).toBe(true)
+        expect(
+            await storage.cache.read(`${result.content.hashPath}/base/2560.webp`).then(
+                () => true,
+                () => false,
+            ),
+        ).toBe(true)
     })
 
     it('odmítne nepovolený typ i soubor nad limit a nic neuloží', async () => {
@@ -85,6 +96,19 @@ describe('storeUpload', () => {
         expect(text).toEqual({ ok: false, error: 'Typ souboru se nepodařilo rozpoznat.' })
         expect(large).toEqual({ ok: false, error: 'Soubor je příliš velký. Nejvýš 15 MB.' })
         expect(await readdir(path.join(mocks.storageDir, 'originals')).catch(() => [])).toEqual([])
+    })
+
+    it('prázdný a poškozený obrázek odmítne srozumitelnou chybou', async () => {
+        const broken = (await jpeg(400, 400)).subarray(0, 400)
+
+        expect(await storeUpload(toFile(Buffer.alloc(0), 'prazdny.jpg'), 'avatar')).toEqual({
+            ok: false,
+            error: 'Soubor je prázdný.',
+        })
+        expect(await storeUpload(toFile(broken, 'poskozeny.jpg'), 'avatar')).toEqual({
+            ok: false,
+            error: 'Obrázek se nepodařilo načíst.',
+        })
     })
 })
 
@@ -111,7 +135,7 @@ describe('replaceFile', () => {
             'soubor',
             expect.objectContaining({ filename: 'novy.jpg', mimeType: 'image/jpeg' }),
         )
-        expect(await storage.originals.exists('aa/bb/stary/foto.jpg')).toBe(false)
+        expect(await exists('aa/bb/stary/foto.jpg')).toBe(false)
     })
 
     it('když databáze selže, nový obsah z disku zmizí', async () => {
@@ -124,7 +148,7 @@ describe('replaceFile', () => {
 
         const [content] = mocks.files.replaceFileContent.mock.calls[0]?.slice(1) ?? []
 
-        expect(await storage.originals.exists(`${content.hashPath}/novy.jpg`)).toBe(false)
+        expect(await exists(`${content.hashPath}/novy.jpg`)).toBe(false)
     })
 
     it('neexistující soubor nenahradí', async () => {
@@ -142,12 +166,20 @@ describe('deleteStoredFile', () => {
         await storage.originals.save('aa/bb/novy/a.jpg', Buffer.from('a'))
         await storage.cache.save('aa/bb/novy/a.100x.webp', Buffer.from('a'))
         await storage.originals.save('cc/dd/stary/a.jpg', Buffer.from('a'))
-        mocks.files.deleteFile.mockResolvedValue(['aa/bb/novy', 'cc/dd/stary'])
+        mocks.files.deleteFile.mockImplementation(
+            async (_id: string, removeContent: (hashPaths: string[]) => Promise<void>) =>
+                removeContent(['aa/bb/novy', 'cc/dd/stary']),
+        )
 
         await deleteStoredFile('soubor')
 
-        expect(await storage.originals.exists('aa/bb/novy/a.jpg')).toBe(false)
-        expect(await storage.cache.exists('aa/bb/novy/a.100x.webp')).toBe(false)
-        expect(await storage.originals.exists('cc/dd/stary/a.jpg')).toBe(false)
+        expect(await exists('aa/bb/novy/a.jpg')).toBe(false)
+        expect(
+            await storage.cache.read('aa/bb/novy/a.100x.webp').then(
+                () => true,
+                () => false,
+            ),
+        ).toBe(false)
+        expect(await exists('cc/dd/stary/a.jpg')).toBe(false)
     })
 })

@@ -1,5 +1,5 @@
 {
-  "id": "dc3e9fa6-dc68-4f24-85ce-f7a313c099da",
+  "id": "2b52898b-7747-45b3-8378-b44ba547a247",
   "prevId": "3dbe3e12-5589-4693-a90d-59f30d60bf5c",
   "version": "7",
   "dialect": "postgresql",
@@ -254,18 +254,6 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
-        },
-        "alt": {
-          "name": "alt",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -667,7 +655,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
+          "onDelete": "restrict",
           "onUpdate": "no action"
         }
       },

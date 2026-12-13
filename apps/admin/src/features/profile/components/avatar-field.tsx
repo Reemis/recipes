@@ -11,18 +11,20 @@ import type { CropArea } from '@repo/files'
 import { Button } from '@/components/ui/button'
 import { UserAvatar } from '@/components/user-avatar'
 import { CONTEXT_MIME_TYPES, formatBytes, MAX_UPLOAD_BYTES } from '@/lib/files/limits'
+import { urls } from '@/lib/urls'
 
 import { AvatarCropDialog, type AvatarSource } from './avatar-crop-dialog'
 
-const AVATAR_ENDPOINT = '/api/profile/avatar'
+/** Delší strana náhledu v dialogu výřezu: plocha má nejvýš 520 px, víc nevyužije ani 2× displej. */
+const PREVIEW_MAX_SIZE = 2048
 const UNEXPECTED_ERROR = 'Fotku se nepodařilo uložit, zkuste to prosím znovu'
 
 type AvatarFieldProps = {
     name: string
     email: string
     image: string | null
-    /** Stávající fotka pro úpravu výřezu: náhled a uložený výřez. */
-    current: { url: string; crop: CropArea | null } | null
+    /** Stávající fotka pro úpravu výřezu: náhled, uložený výřez a rozměry originálu. */
+    current: Pick<AvatarSource, 'url' | 'crop' | 'dimensions'> | null
 }
 
 /** Odpověď route `/api/profile/avatar`: chyba, nebo nic (obrázek obnoví `router.refresh`). */
@@ -47,17 +49,9 @@ export const AvatarField = ({ name, email, image, current }: AvatarFieldProps) =
 
     const handleUploadClick = () => inputRef.current?.click()
 
-    const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0]
-
-        // Stejný soubor jde vybrat znovu (jinak by se `change` nespustil).
-        event.target.value = ''
-
-        if (!file) {
-            return
-        }
-
-        if (!CONTEXT_MIME_TYPES.avatar.includes(file.type)) {
+    // Z tlačítka i přetažením do otevřeného dialogu, ten pak ukáže novou fotku.
+    const selectFile = async (file: File) => {
+        if (!CONTEXT_MIME_TYPES.avatar.some(type => type === file.type)) {
             toast.error('Nahrajte fotku ve formátu JPG, PNG nebo WebP')
 
             return
@@ -69,13 +63,69 @@ export const AvatarField = ({ name, email, image, current }: AvatarFieldProps) =
             return
         }
 
-        setSource({ url: URL.createObjectURL(file), file, crop: null })
+        let url = URL.createObjectURL(file)
+        const image = new Image()
+
+        image.src = url
+
+        // Poškozený soubor odhalí až dekódování. Rozměry jsou po otočení podle EXIF, jako na serveru.
+        const decoded = await image.decode().then(
+            () => true,
+            () => false,
+        )
+
+        if (!decoded) {
+            URL.revokeObjectURL(url)
+            toast.error('Fotku se nepodařilo načíst')
+
+            return
+        }
+
+        const dimensions = { width: image.naturalWidth, height: image.naturalHeight }
+        const scale = PREVIEW_MAX_SIZE / Math.max(dimensions.width, dimensions.height)
+
+        // Dialogu stačí zmenšenina: posun a přiblížení plné fotky z mobilu (až 50 Mpx) je pomalé
+        // a iOS Safari má na velké obrázky paměťový limit. Výřez je v procentech, server ho
+        // použije na originál.
+        if (scale < 1) {
+            const canvas = document.createElement('canvas')
+
+            canvas.width = Math.round(dimensions.width * scale)
+            canvas.height = Math.round(dimensions.height * scale)
+            canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height)
+
+            const preview = await new Promise<Blob | null>(resolve =>
+                canvas.toBlob(resolve, 'image/webp', 0.9),
+            )
+
+            if (preview) {
+                URL.revokeObjectURL(url)
+                url = URL.createObjectURL(preview)
+            }
+        }
+
+        if (source?.file) {
+            URL.revokeObjectURL(source.url)
+        }
+
+        setSource({ url, file, crop: null, dimensions })
         setDialogOpen(true)
+    }
+
+    const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0]
+
+        // Stejný soubor jde vybrat znovu (jinak by se `change` nespustil).
+        event.target.value = ''
+
+        if (file) {
+            void selectFile(file)
+        }
     }
 
     const handleCropClick = () => {
         if (current) {
-            setSource({ url: current.url, file: null, crop: current.crop })
+            setSource({ ...current, file: null })
             setDialogOpen(true)
         }
     }
@@ -91,7 +141,9 @@ export const AvatarField = ({ name, email, image, current }: AvatarFieldProps) =
 
         setPending(true)
 
-        const response = await fetch(AVATAR_ENDPOINT, { method: 'POST', body }).catch(() => null)
+        const response = await fetch(urls.profileAvatarApi(), { method: 'POST', body }).catch(
+            () => null,
+        )
 
         setPending(false)
 
@@ -109,7 +161,9 @@ export const AvatarField = ({ name, email, image, current }: AvatarFieldProps) =
     const handleRemove = async () => {
         setPending(true)
 
-        const response = await fetch(AVATAR_ENDPOINT, { method: 'DELETE' }).catch(() => null)
+        const response = await fetch(urls.profileAvatarApi(), { method: 'DELETE' }).catch(
+            () => null,
+        )
 
         setPending(false)
 
@@ -189,6 +243,8 @@ export const AvatarField = ({ name, email, image, current }: AvatarFieldProps) =
                 source={source}
                 pending={pending}
                 onSave={handleSave}
+                onPickFile={handleUploadClick}
+                onFileDrop={selectFile}
                 onOpenChange={setDialogOpen}
                 onClosed={handleDialogClosed}
             />

@@ -3,15 +3,18 @@ import 'server-only'
 import path from 'node:path'
 
 import type { FileContext } from '@repo/db/schema'
+import type { ImageFormat } from '@repo/files'
 
 import { env } from '@/env'
 
-import { CONTEXT_MIME_TYPES, MAX_UPLOAD_BYTES } from './limits'
+import { CONTEXT_MIME_TYPES, MAX_UPLOAD_BYTES, type ImageMimeType } from './limits'
 
 type ContextConfig = {
-    mimeTypes: readonly string[]
+    mimeTypes: readonly ImageMimeType[]
     /** Odstranit z obrázku metadata (EXIF s polohou, zařízení), originál je veřejný. */
     stripMetadata: boolean
+    /** Strop rozlišení nahraného obrázku. */
+    maxPixels: number
 }
 
 // Složka je běhová konfigurace mimo build, bez vyřazení by Turbopack přibalil celý projekt.
@@ -25,7 +28,12 @@ export const filesConfig = {
         cache: path.join(storageDir, 'cache'),
     },
     contexts: {
-        avatar: { mimeTypes: CONTEXT_MIME_TYPES.avatar, stripMetadata: true },
+        // Avatar je čtverec 256 px, větší fotka (50 Mpx má i 48Mpx mobil) jen zabírá paměť.
+        avatar: {
+            mimeTypes: CONTEXT_MIME_TYPES.avatar,
+            stripMetadata: true,
+            maxPixels: 50_000_000,
+        },
     } satisfies Record<FileContext, ContextConfig>,
     limits: {
         maxFileSize: MAX_UPLOAD_BYTES,
@@ -35,8 +43,20 @@ export const filesConfig = {
         maxInputPixels: 100_000_000,
         /** Výřez je v procentech, nad 100 je plátno větší než obrázek. */
         maxCropPercent: 400,
-        /** Limit systému souborů je 255 B a varianta k názvu přidává transformace. */
-        maxFilenameBytes: 200,
+        /**
+         * Limit systému souborů je 255 B. Nejdelší varianta přidá k názvu kolem 50 B transformací
+         * a dočasný soubor při zápisu dalších 13 B.
+         */
+        maxFilenameBytes: 180,
+        /**
+         * Varianty jednoho souboru v cache. Adresy jsou veřejné a kombinací rozměrů je nekonečně,
+         * další varianty se vyrobí, ale neuloží (disk nejde zaplnit).
+         */
+        maxCachedVariants: 100,
+        /** Souběžně generované varianty v procesu (Sharp zabere procesor i paměť). */
+        maxConcurrentVariants: 2,
+        /** Požadavky čekající na generování, další dostanou 503. */
+        maxQueuedVariants: 20,
     },
     /**
      * Pracovní kopie velkých originálů: varianty vznikají z ní, ne z plného rozlišení.
@@ -45,30 +65,15 @@ export const filesConfig = {
     baseImage: { maxDimension: 2560, quality: 90 },
 }
 
-/** Obrázky, které umí Sharp zpracovat na varianty. */
-export const TRANSFORMABLE_MIME_TYPES = [
-    'image/jpeg',
-    'image/png',
-    'image/webp',
-    'image/avif',
-    'image/heic',
-    'image/heif',
-    'image/gif',
-]
-
-export const MIME_EXTENSIONS: Record<string, string> = {
+export const MIME_EXTENSIONS = {
     'image/jpeg': 'jpg',
     'image/png': 'png',
     'image/webp': 'webp',
-    'image/avif': 'avif',
-    'image/heic': 'heic',
-    'image/heif': 'heif',
-    'image/gif': 'gif',
-}
+} satisfies Record<ImageMimeType, ImageFormat>
 
 export const FORMAT_MIME_TYPES = {
     webp: 'image/webp',
     jpg: 'image/jpeg',
     png: 'image/png',
     avif: 'image/avif',
-}
+} satisfies Record<ImageFormat, string>

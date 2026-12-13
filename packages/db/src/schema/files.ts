@@ -2,20 +2,18 @@ import { sql } from 'drizzle-orm'
 import { check, index, integer, pgTable, text, uuid } from 'drizzle-orm/pg-core'
 
 import { users } from './auth'
-import { createdAt, deletedAt, updatedAt, uuidPrimaryKey } from './common'
+import { createdAt, updatedAt, uuidPrimaryKey } from './common'
 
 /** Účel souboru, určuje povolené typy (`apps/admin/src/lib/files/config.ts`). */
 export const FILE_CONTEXTS = ['avatar'] as const
 
 export type FileContext = (typeof FILE_CONTEXTS)[number]
 
-export const isFileContext = (value: string): value is FileContext =>
-    FILE_CONTEXTS.some(context => context === value)
-
 /**
  * Nahrané soubory. Obsah leží v úložišti pod `hashPath` (`ab/cd/<uuid>/<filename>`), varianty
  * obrázků vznikají na vyžádání z adresy. Nahrazení obsahu dá souboru nový `hashPath`, starý se
- * zapíše do `file_previous_paths` a jeho adresy se přesměrují.
+ * zapíše do `file_previous_paths` a jeho adresy se přesměrují. Mazání je tvrdé, používaný soubor
+ * nejde smazat (cizí klíče s `restrict`).
  */
 export const files = pgTable(
     'files',
@@ -33,8 +31,6 @@ export const files = pgTable(
         uploadedById: uuid('uploaded_by_id')
             .notNull()
             .references(() => users.id),
-        alt: text('alt'),
-        deletedAt: deletedAt(),
         createdAt: createdAt(),
         updatedAt: updatedAt(),
     },

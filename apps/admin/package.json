@@ -10,6 +10,7 @@
         "lint": "eslint src scripts",
         "type-check": "next typegen && tsc --noEmit",
         "user:create": "tsx --env-file=../../.env scripts/create-user.ts",
+        "files:cleanup": "tsx --conditions=react-server --env-file=../../.env scripts/cleanup-files.ts",
         "test": "vitest run"
     },
     "dependencies": {

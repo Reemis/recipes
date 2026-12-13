@@ -6,6 +6,7 @@ export const urls = {
     forgotPassword: () => '/forgot-password',
     resetPassword: () => '/reset-password',
     activate: () => '/activate',
+    profileAvatarApi: () => '/api/profile/avatar',
 }
 
 export const AUTH_PATHS = [

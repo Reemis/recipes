@@ -135,7 +135,8 @@ export const parseVariantFilename = (filename: string): ParsedVariant => {
 
 /**
  * Název varianty: `foto.160x160.crop_10_0_80_100.cover.q80.webp`. Výchozí fit a kvalita se
- * vynechávají, takže stejná varianta má vždy stejný název (a jedno místo v cache).
+ * vynechávají, takže stejná varianta má vždy stejný název (a jedno místo v cache). Jen převod
+ * formátu je samotná přípona (`foto.avif`).
  */
 export const buildVariantFilename = (name: string, transforms: ImageTransforms) => {
     const parts = [name]
@@ -153,11 +154,18 @@ export const buildVariantFilename = (name: string, transforms: ImageTransforms) 
         parts.push(transforms.fit)
     }
 
-    if (transforms.quality && transforms.quality !== DEFAULT_TRANSFORMS.quality) {
+    const format = transforms.format ?? DEFAULT_TRANSFORMS.format
+
+    // PNG je bezeztrátové, kvalita by jen rozmnožila shodné soubory v cache.
+    if (
+        format !== 'png' &&
+        transforms.quality &&
+        transforms.quality !== DEFAULT_TRANSFORMS.quality
+    ) {
         parts.push(`q${transforms.quality}`)
     }
 
-    parts.push(transforms.format ?? DEFAULT_TRANSFORMS.format)
+    parts.push(format)
 
     return parts.join('.')
 }

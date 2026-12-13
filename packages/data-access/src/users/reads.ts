@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { and, db, eq, files, isNull, users } from '@repo/db'
+import { db, eq, files, users } from '@repo/db'
 
 import type { UserAdminListItem, UserProfile } from './projections'
 
@@ -72,7 +72,7 @@ export const getUserAvatar = async (userId: string) => {
         .select({ crop: users.avatarCrop, file: files })
         .from(users)
         .innerJoin(files, eq(files.id, users.avatarFileId))
-        .where(and(eq(users.id, userId), isNull(files.deletedAt)))
+        .where(eq(users.id, userId))
         .limit(1)
 
     return row ?? null

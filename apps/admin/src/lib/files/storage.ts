@@ -29,7 +29,8 @@ export const createStorage = (root: string) => {
          */
         save: async (relative: string, buffer: Buffer) => {
             const full = resolve(relative)
-            const temporary = `${full}.tmp-${process.pid}-${randomBytes(6).toString('hex')}`
+            // Krátká přípona, název varianty se tak vejde pod limit 255 B (`maxFilenameBytes`).
+            const temporary = `${full}.tmp-${randomBytes(4).toString('hex')}`
 
             await fs.mkdir(path.dirname(full), { recursive: true })
 
@@ -63,11 +64,20 @@ export const createStorage = (root: string) => {
             })
         },
         size: async (relative: string) => (await fs.stat(resolve(relative))).size,
-        exists: async (relative: string) =>
-            fs.access(resolve(relative)).then(
-                () => true,
-                () => false,
-            ),
+        /** Počet souborů přímo ve složce, chybějící složka je prázdná. */
+        countFiles: async (relative: string) => {
+            const entries = await fs
+                .readdir(resolve(relative), { withFileTypes: true })
+                .catch((error: unknown) => {
+                    if (isMissingFileError(error)) {
+                        return []
+                    }
+
+                    throw error
+                })
+
+            return entries.filter(entry => entry.isFile()).length
+        },
         removeDirectory: (relative: string) =>
             fs.rm(resolve(relative), { recursive: true, force: true }),
     }

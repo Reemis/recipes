@@ -53,6 +53,20 @@ describe('processImage', () => {
         expect(await pixel(output, 10, 10)).toMatchObject({ r: 0, b: 255 })
     })
 
+    it('výřez u okraje malého obrázku nespadne', async () => {
+        const tiny = await sharp({
+            create: { width: 10, height: 10, channels: 3, background: RED },
+        })
+            .png()
+            .toBuffer()
+        const output = await processImage(tiny, {
+            crop: { x: 99, y: 99, width: 1, height: 1 },
+            format: 'png',
+        })
+
+        expect(await readImageSize(output)).toEqual({ width: 1, height: 1 })
+    })
+
     it('cover ořízne na čtverec a nikdy nezvětšuje', async () => {
         const source = await twoHalves()
 
@@ -127,14 +141,13 @@ describe('orientace a metadata', () => {
 })
 
 describe('pracovní kopie', () => {
-    it('jen pro obrázky větší než 2560 px, ne pro GIF', () => {
-        expect(getBaseImageSize('image/jpeg', { width: 5120, height: 2560 })).toEqual({
+    it('jen pro obrázky větší než 2560 px', () => {
+        expect(getBaseImageSize({ width: 5120, height: 2560 })).toEqual({
             width: 2560,
             height: 1280,
         })
-        expect(getBaseImageSize('image/jpeg', { width: 2000, height: 1000 })).toBeNull()
-        expect(getBaseImageSize('image/gif', { width: 5000, height: 5000 })).toBeNull()
-        expect(getBaseImageSize('application/pdf', { width: 5000, height: 5000 })).toBeNull()
+        expect(getBaseImageSize({ width: 2000, height: 1000 })).toBeNull()
+        expect(getBaseImageSize({ width: null, height: null })).toBeNull()
     })
 
     it('stačí, jen když má kopie dost pixelů i po výřezu', () => {

@@ -39,6 +39,14 @@ const file = {
 const request = (headers: Record<string, string> = {}) =>
     new Request('http://admin.test/api/files', { headers })
 
+const NEW_HASH_PATH = '3c/4d/3c4d5e6f-0000-4000-8000-000000000000'
+
+const cached = (relative: string) =>
+    storage.cache.read(relative).then(
+        () => true,
+        () => false,
+    )
+
 const get = (filename: string, headers: Record<string, string> = {}, hashPath = HASH_PATH) =>
     serveFile(request(headers), [...hashPath.split('/'), filename])
 
@@ -75,6 +83,8 @@ describe('originál', () => {
 
     it('shodný ETag vrátí 304, rozsah 206', async () => {
         expect((await get(file.filename, { 'if-none-match': '"abc123"' })).status).toBe(304)
+        expect((await get(file.filename, { 'if-none-match': '"x", W/"abc123"' })).status).toBe(304)
+        expect((await get(file.filename, { 'if-none-match': '"jiny"' })).status).toBe(200)
 
         const partial = await get(file.filename, { range: 'bytes=0-9' })
 
@@ -103,16 +113,34 @@ describe('varianta', () => {
         const output = Buffer.from(await response.arrayBuffer())
 
         expect(await sharp(output).metadata()).toMatchObject({ width: 160, height: 160 })
-        expect(await storage.cache.exists(`${HASH_PATH}/Foto z mobilu.160x160.cover.webp`)).toBe(
-            true,
-        )
+        expect(await cached(`${HASH_PATH}/Foto z mobilu.160x160.cover.webp`)).toBe(true)
     })
 
     it('nahrazený soubor během generování variantu do cache neuloží', async () => {
         mocks.files.getFileById.mockResolvedValue({ ...file, hashPath: 'jiny/obsah/x' })
 
         expect((await get('foto.100x.webp')).status).toBe(200)
-        expect(await storage.cache.exists(`${HASH_PATH}/Foto z mobilu.100x.webp`)).toBe(false)
+        expect(await cached(`${HASH_PATH}/Foto z mobilu.100x.webp`)).toBe(false)
+    })
+
+    it('jiný název s příponou formátu převede formát', async () => {
+        const response = await get('foto.png')
+
+        expect(response.headers.get('content-type')).toBe('image/png')
+        expect((await sharp(Buffer.from(await response.arrayBuffer())).metadata()).format).toBe(
+            'png',
+        )
+    })
+
+    it('nad stropem variant se další varianta vrátí, ale neuloží', async () => {
+        await Promise.all(
+            Array.from({ length: 100 }, (_, index) =>
+                storage.cache.save(`${HASH_PATH}/x.${index + 1}x.webp`, Buffer.from('x')),
+            ),
+        )
+
+        expect((await get('foto.50x.webp')).status).toBe(200)
+        expect(await cached(`${HASH_PATH}/Foto z mobilu.50x.webp`)).toBe(false)
     })
 
     it('neplatné parametry jsou 400', async () => {
@@ -124,12 +152,15 @@ describe('varianta', () => {
 describe('adresa', () => {
     it('stará adresa po nahrazení přesměruje i s variantou', async () => {
         mocks.files.getFileByHashPath.mockResolvedValue(null)
-        mocks.files.getFileByPreviousHashPath.mockResolvedValue({ ...file, hashPath: 'aa/bb/nove' })
+        mocks.files.getFileByPreviousHashPath.mockResolvedValue({
+            ...file,
+            hashPath: NEW_HASH_PATH,
+        })
 
-        const response = await get('foto.160x.webp', {}, 'cc/dd/stare')
+        const response = await get('foto.160x.webp')
 
         expect(response.status).toBe(307)
-        expect(response.headers.get('location')).toBe('/api/files/aa/bb/nove/foto.160x.webp')
+        expect(response.headers.get('location')).toBe(`/api/files/${NEW_HASH_PATH}/foto.160x.webp`)
     })
 
     it('neznámý soubor, špatný počet segmentů a lomítko v názvu jsou 404', async () => {
@@ -139,5 +170,10 @@ describe('adresa', () => {
         expect((await get('foto.jpg')).status).toBe(404)
         expect((await serveFile(request(), ['1a', 'foto.jpg'])).status).toBe(404)
         expect((await serveFile(request(), ['1a', '2b', 'x', '../../tajne'])).status).toBe(404)
+    })
+
+    it('umístění jiného tvaru než ab/cd/uuid nejde do databáze', async () => {
+        expect((await get('foto.jpg', {}, 'aa/bb/neco')).status).toBe(404)
+        expect(mocks.files.getFileByHashPath).not.toHaveBeenCalled()
     })
 })

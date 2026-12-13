@@ -48,6 +48,13 @@ export default async function ProfilePage() {
                                     ? {
                                           url: getFileUrl(avatar.file, AVATAR_PREVIEW),
                                           crop: avatar.crop,
+                                          dimensions:
+                                              avatar.file.width && avatar.file.height
+                                                  ? {
+                                                        width: avatar.file.width,
+                                                        height: avatar.file.height,
+                                                    }
+                                                  : null,
                                       }
                                     : null
                             }

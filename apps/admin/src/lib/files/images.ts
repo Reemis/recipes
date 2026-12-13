@@ -10,7 +10,8 @@ import {
     type ImageTransforms,
 } from '@repo/files'
 
-import { filesConfig, TRANSFORMABLE_MIME_TYPES } from './config'
+import { filesConfig } from './config'
+import type { ImageMimeType } from './limits'
 
 const { limits, baseImage } = filesConfig
 
@@ -55,8 +56,9 @@ const applyCrop = async (input: Buffer, crop: CropArea): Promise<Sharp> => {
         crop.x < 0 || crop.y < 0 || crop.x + crop.width > 100 || crop.y + crop.height > 100
 
     if (!zoomedOut) {
-        const left = Math.round((size.width * crop.x) / 100)
-        const top = Math.round((size.height * crop.y) / 100)
+        // Zaokrouhlení u okraje malého obrázku by výřez posunulo celý mimo obrázek.
+        const left = Math.min(Math.round((size.width * crop.x) / 100), size.width - 1)
+        const top = Math.min(Math.round((size.height * crop.y) / 100), size.height - 1)
 
         return load(input).extract({
             left,
@@ -153,16 +155,18 @@ export const processImage = async (input: Buffer, transforms: ImageTransforms) =
     ).toBuffer()
 }
 
-export const isTransformable = (mimeType: string) => TRANSFORMABLE_MIME_TYPES.includes(mimeType)
+/**
+ * Pracovní kopie v cache souboru. Vlastní podsložka: klíč varianty je vždy jen název souboru,
+ * takže se s kopií nikdy nepotká.
+ */
+export const BASE_IMAGE_PATH = `base/${baseImage.maxDimension}.webp`
 
-export const BASE_IMAGE_FILENAME = `_base.${baseImage.maxDimension}.webp`
-
-/** Rozměry pracovní kopie, `null` když je originál dost malý (nebo GIF, kopie by byla statická). */
-export const getBaseImageSize = (
-    mimeType: string,
-    size: { width: number | null; height: number | null },
-): ImageSize | null => {
-    if (!isTransformable(mimeType) || mimeType === 'image/gif' || !size.width || !size.height) {
+/** Rozměry pracovní kopie, `null` když je originál dost malý. */
+export const getBaseImageSize = (size: {
+    width: number | null
+    height: number | null
+}): ImageSize | null => {
+    if (!size.width || !size.height) {
         return null
     }
 
@@ -207,7 +211,7 @@ export const generateBaseImage = (input: Buffer) =>
  * Obrázek bez metadat (EXIF s polohou, zařízení) ve stejném formátu, otočení z EXIF je už
  * v pixelech. Sharp metadata do výstupu bez `withMetadata()` nepřenáší.
  */
-export const stripImageMetadata = async (input: Buffer, mimeType: string) => {
+export const stripImageMetadata = async (input: Buffer, mimeType: ImageMimeType) => {
     const pipeline = load(input)
 
     switch (mimeType) {
@@ -219,9 +223,6 @@ export const stripImageMetadata = async (input: Buffer, mimeType: string) => {
         }
         case 'image/webp': {
             return pipeline.webp({ quality: 92 }).toBuffer()
-        }
-        default: {
-            throw new Error(`Metadata nejde odstranit z typu ${mimeType}`)
         }
     }
 }
