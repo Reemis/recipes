@@ -102,6 +102,7 @@ v `lib/date.ts`), jen `Intl`, nezávislé na zóně serveru. Testy (`pnpm test`)
 - Relativní čas (`před 2 dny`, `včera`) přes `siteDate.formatRelative`, vedle něj přesné datum.
 - Den z okamžiku přes `siteDate.toIsoDate`, ne `toISOString().slice(0, 10)` (to je den v UTC).
 - Filtr celých dnů: `siteDate.dayRange(from, to)` a dotaz `gte(start)` + `lt(end)`.
+- Období (`this-week`, `last-month`…) přes `siteDate.periodDays`, vrací dny od–do včetně.
 - Zod schémata pro formuláře v `@repo/date/zod` (`isoDateSchema`, `instantSchema`), ne `z.coerce.date()`.
 
 ## TypeScript

@@ -25,4 +25,5 @@ export {
     zonedInstant,
     zoneOffsetMinutes,
 } from './zone'
+export { DATE_PERIODS, isDatePeriod, periodDays, type DatePeriod, type DaySpan } from './period'
 export { createDateZone, type DateZone, type DateZoneOptions, type InstantRange } from './date-zone'

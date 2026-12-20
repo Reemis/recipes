@@ -1,3 +1,4 @@
+import { periodDays, type DatePeriod, type DaySpan } from './period'
 import {
     addDays,
     formatIsoDate,
@@ -52,6 +53,8 @@ export type DateZone = {
      * `gte(col, start)` a `lt(col, end)`. Chybějící strana je `null`.
      */
     dayRange: (from?: IsoDate | null, to?: IsoDate | null) => InstantRange
+    /** Dny období vzhledem k dnešku v zóně (`this-week` → pondělí až neděle), pro `dayRange`. */
+    periodDays: (period: DatePeriod) => DaySpan
     /**
      * Okamžik z hodnoty formuláře: ISO s offsetem nebo `Z` přesně, datum s časem
      * bez zóny jako čas na zdi v zóně, samotné datum jako začátek dne v zóně.
@@ -161,6 +164,8 @@ export const createDateZone = (
 
     const toIsoDate = (instant: Date) => formatIsoDate(wallTimeAt(instant, timeZone))
 
+    const today = () => toIsoDate(new Date())
+
     const formatDate: DateZone['formatDate'] = (value, options = DATE_OPTIONS) => {
         if (typeof value === 'string') {
             const p = parseIsoDate(value)
@@ -204,7 +209,7 @@ export const createDateZone = (
     return {
         timeZone,
         now: () => wallTimeAt(Date.now(), timeZone),
-        today: () => toIsoDate(new Date()),
+        today,
         toIsoDate,
         toIsoDateTime: instant => formatInstantInZone(instant, timeZone),
         startOfDay,
@@ -212,6 +217,7 @@ export const createDateZone = (
             start: from ? startOfDay(from) : null,
             end: to ? startOfDay(addDays(to, 1)) : null,
         }),
+        periodDays: period => periodDays(period, today()),
         toInstant,
         formatDate,
         formatDateTime,
