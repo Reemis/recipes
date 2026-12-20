@@ -38,7 +38,12 @@ export const AppSidebar = (user: NavUserProps) => {
     }, [pathname, setOpenMobile])
 
     return (
-        <Sidebar variant="inset" collapsible="icon">
+        // Šířka sbaleného menu bez 2 px navíc, které shadcn počítá na okraj (tady žádný není).
+        <Sidebar
+            variant="inset"
+            collapsible="icon"
+            className="group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]"
+        >
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
@@ -78,7 +83,7 @@ export const AppSidebar = (user: NavUserProps) => {
             <SidebarFooter>
                 <NavUser {...user} />
             </SidebarFooter>
-            <SidebarRail />
+            <SidebarRail className="after:inset-y-5 after:-translate-x-1/2 after:rounded-full after:transition-colors hover:after:bg-ring" />
         </Sidebar>
     )
 }
