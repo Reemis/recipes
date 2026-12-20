@@ -54,15 +54,18 @@ export const NavUser = ({ name, email, image }: NavUserProps) => {
                         </div>
                         <ChevronsUpDown className="ml-auto" />
                     </DropdownMenuTrigger>
+                    {/* Ve sbaleném menu je kotvou jen avatar, nabídka potřebuje vlastní šířku. */}
                     <DropdownMenuContent
-                        className="min-w-(--anchor-width)"
+                        className="min-w-56"
                         side={isMobile ? 'bottom' : 'top'}
                         align="start"
                     >
                         <DropdownMenuGroup>
                             <DropdownMenuLabel>
-                                <span className="text-foreground block font-medium">{name}</span>
-                                <span className="block text-xs font-normal">{email}</span>
+                                <span className="text-foreground block truncate font-medium">
+                                    {name}
+                                </span>
+                                <span className="block truncate text-xs font-normal">{email}</span>
                             </DropdownMenuLabel>
                         </DropdownMenuGroup>
                         <DropdownMenuSeparator />
