@@ -9,7 +9,7 @@ import { toast } from 'sonner'
 
 import { zodResolver } from '@hookform/resolvers/zod'
 
-import { Form, InputField } from '@/components/forms'
+import { Form, FormSubmitButton, InputField } from '@/components/forms'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -156,9 +156,13 @@ export const EmailField = ({ email, pendingEmail }: EmailFieldProps) => {
                                 <Button variant="outline" size="sm" onClick={handleClose}>
                                     Zrušit
                                 </Button>
-                                <Button type="submit" size="sm" disabled={request.isPending}>
-                                    {request.isPending ? 'Odesílání…' : 'Poslat potvrzení'}
-                                </Button>
+                                <FormSubmitButton
+                                    size="sm"
+                                    isBusy={request.isPending}
+                                    busyLabel="Odesílání…"
+                                >
+                                    Poslat potvrzení
+                                </FormSubmitButton>
                             </DialogFooter>
                         </Form>
                     )}

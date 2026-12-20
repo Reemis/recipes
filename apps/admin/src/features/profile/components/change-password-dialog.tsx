@@ -8,7 +8,7 @@ import { toast } from 'sonner'
 
 import { zodResolver } from '@hookform/resolvers/zod'
 
-import { Form, InputField } from '@/components/forms'
+import { Form, FormSubmitButton, InputField } from '@/components/forms'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -62,9 +62,9 @@ const VerifyPasswordStep = ({ onVerified, onCancel }: VerifyPasswordStepProps) =
                 <Button variant="outline" size="sm" onClick={onCancel}>
                     Zrušit
                 </Button>
-                <Button type="submit" size="sm" disabled={isPending}>
-                    {isPending ? 'Ověřování…' : 'Pokračovat'}
-                </Button>
+                <FormSubmitButton size="sm" isBusy={isPending} busyLabel="Ověřování…">
+                    Pokračovat
+                </FormSubmitButton>
             </DialogFooter>
         </Form>
     )
@@ -140,9 +140,9 @@ const NewPasswordStep = ({ currentPassword, onChanged, onCancel }: NewPasswordSt
                 <Button variant="outline" size="sm" onClick={onCancel}>
                     Zrušit
                 </Button>
-                <Button type="submit" size="sm" disabled={loading}>
-                    {loading ? 'Ukládání…' : 'Změnit heslo'}
-                </Button>
+                <FormSubmitButton size="sm" isBusy={loading} busyLabel="Ukládání…">
+                    Změnit heslo
+                </FormSubmitButton>
             </DialogFooter>
         </Form>
     )

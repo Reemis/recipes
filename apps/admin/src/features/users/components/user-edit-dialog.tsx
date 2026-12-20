@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { users } from '@repo/data-access'
 
-import { Form, InputField, SelectField } from '@/components/forms'
+import { Form, FormSubmitButton, InputField, SelectField } from '@/components/forms'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogBody, DialogContent, DialogFooter } from '@/components/ui/dialog'
@@ -109,9 +109,13 @@ export const UserEditDialog = ({
                                 >
                                     Zrušit
                                 </Button>
-                                <Button type="submit" size="sm" disabled={isPending}>
-                                    {isPending ? 'Ukládání…' : 'Uložit změny'}
-                                </Button>
+                                <FormSubmitButton
+                                    size="sm"
+                                    isBusy={isPending}
+                                    busyLabel="Ukládání…"
+                                >
+                                    Uložit změny
+                                </FormSubmitButton>
                             </DialogFooter>
                         </Form>
                     </TabsContent>

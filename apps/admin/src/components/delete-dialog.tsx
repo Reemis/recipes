@@ -1,5 +1,6 @@
 'use client'
 
+import { StatusLabel } from '@/components/status-label'
 import {
     AlertDialog,
     AlertDialogAction,
@@ -46,7 +47,11 @@ export const DeleteDialog = ({
                     onClick={onConfirm}
                     disabled={pending}
                 >
-                    {pending ? 'Mazání…' : 'Smazat'}
+                    <StatusLabel
+                        status={pending ? 'busy' : 'idle'}
+                        busyStatus="busy"
+                        labels={{ idle: 'Smazat', busy: 'Mazání…' }}
+                    />
                 </AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>

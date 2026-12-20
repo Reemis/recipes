@@ -18,6 +18,7 @@ import { toast } from 'sonner'
 
 import type { users } from '@repo/data-access'
 
+import { StatusLabel } from '@/components/status-label'
 import {
     AlertDialog,
     AlertDialogAction,
@@ -158,12 +159,12 @@ export const UserActions = ({
         deactivate: {
             title: 'Deaktivovat uživatele?',
             description: `${name} se nebude moci přihlásit a jeho aktivní přihlášení se ukončí. Znovu aktivovat ho jde kdykoliv.`,
-            action: 'Deaktivovat',
+            action: { idle: 'Deaktivovat', busy: 'Deaktivace…' },
         },
         deleteInvitation: {
             title: 'Smazat pozvánku?',
             description: `Odkaz z pozvánky pro ${user.email} přestane platit.`,
-            action: 'Smazat',
+            action: { idle: 'Smazat', busy: 'Mazání…' },
         },
     }
 
@@ -325,7 +326,11 @@ export const UserActions = ({
                             onClick={handleConfirm}
                             disabled={isConfirmPending}
                         >
-                            {confirmTexts[confirm].action}
+                            <StatusLabel
+                                status={isConfirmPending ? 'busy' : 'idle'}
+                                busyStatus="busy"
+                                labels={confirmTexts[confirm].action}
+                            />
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

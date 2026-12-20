@@ -1,4 +1,5 @@
 export { CheckboxField } from './checkbox-field'
 export { Form } from './form'
+export { FormSubmitButton } from './form-submit-button'
 export { InputField } from './input-field'
 export { SelectField, type SelectOption } from './select-field'

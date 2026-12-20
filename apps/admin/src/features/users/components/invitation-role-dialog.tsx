@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { users } from '@repo/data-access'
 
-import { Form, SelectField } from '@/components/forms'
+import { Form, FormSubmitButton, SelectField } from '@/components/forms'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogBody, DialogContent, DialogFooter } from '@/components/ui/dialog'
@@ -92,9 +92,9 @@ export const InvitationRoleDialog = ({
                         >
                             Zrušit
                         </Button>
-                        <Button type="submit" size="sm" disabled={isPending}>
-                            {isPending ? 'Ukládání…' : 'Uložit'}
-                        </Button>
+                        <FormSubmitButton size="sm" isBusy={isPending} busyLabel="Ukládání…">
+                            Uložit
+                        </FormSubmitButton>
                     </DialogFooter>
                 </Form>
             </DialogContent>

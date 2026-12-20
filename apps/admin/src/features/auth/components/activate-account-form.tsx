@@ -6,9 +6,8 @@ import { useForm } from 'react-hook-form'
 
 import { zodResolver } from '@hookform/resolvers/zod'
 
-import { Form, InputField } from '@/components/forms'
+import { Form, FormSubmitButton, InputField } from '@/components/forms'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
 import { activateAccountAction } from '@/features/auth/actions'
 import { activateAccountSchema, type ActivateAccountData } from '@/features/auth/schema'
 import { urls } from '@/lib/urls'
@@ -61,9 +60,9 @@ export const ActivateAccountForm = ({ token }: { token: string }) => {
                 autoComplete="new-password"
             />
 
-            <Button type="submit" className="w-full" disabled={isPending}>
-                {isPending ? 'Aktivace…' : 'Aktivovat účet'}
-            </Button>
+            <FormSubmitButton className="w-full" isBusy={isPending} busyLabel="Aktivace…">
+                Aktivovat účet
+            </FormSubmitButton>
         </Form>
     )
 }

@@ -28,12 +28,13 @@ src/
     categories/    # kategorie receptů (dvě úrovně)
     tags/          # štítky receptů s barvou
   components/      # jen sdílené napříč funkcemi
-    forms/         # InputField, CheckboxField, SelectField, Form
+    forms/         # InputField, CheckboxField, SelectField, Form, FormSubmitButton
     layout/        # AppSidebar, NavUser, ThemeMenu, PageHeader, PageContent
     ui/            # shadcn/ui
     empty-state.tsx   # prázdný výpis
     row-actions.tsx   # nabídka na konci řádku tabulky
     delete-dialog.tsx
+    status-label.tsx  # popisek tlačítka podle stavu akce
     user-avatar.tsx
   constants/       # viewports.ts (zlomy Tailwindu), media.ts (Media dotazy)
   lib/             # infrastruktura bez vazby na jednu funkci
@@ -190,6 +191,11 @@ hlídá, že každá akce ve `features/*/actions.ts` vzniká přes `defineAction
   (pnpm jinak může načíst druhou instanci a typy nesedí).
 - Zamčené pole ve formuláři přes `disabledReason` (např. `SelectField`): pole se vypne a pod ním
   se ukáže zámek s důvodem. Nevypínat pole bez vysvětlení.
+- Tlačítko akce s čekáním: ve formuláři `FormSubmitButton` (`isBusy`, `busyLabel`), jinde
+  `StatusLabel` uvnitř tlačítka (`status`, `labels`, `busyStatus`), ne ruční
+  `{isPending ? 'Ukládání…' : 'Uložit'}`. Tlačítko zamknout hned (`disabled`), čekací popisek se
+  ukáže až po 500 ms. Jiný ukazatel čekání přes `useDelayedBusy`
+  z `@repo/hooks`.
 - Base UI: místo `asChild` prop `render`. `<Link>` v `<Button>` s `nativeButton={false}`.
 - Nové shadcn komponenty: `npx shadcn@latest add <komponenta>`.
 - Barva značky: `bg-brand`, `text-brand`, `brand-dark` (v `globals.css`).

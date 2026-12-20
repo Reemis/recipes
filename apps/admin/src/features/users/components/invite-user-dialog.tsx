@@ -8,7 +8,7 @@ import { toast } from 'sonner'
 
 import { zodResolver } from '@hookform/resolvers/zod'
 
-import { Form, InputField, SelectField } from '@/components/forms'
+import { Form, FormSubmitButton, InputField, SelectField } from '@/components/forms'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -99,9 +99,9 @@ export const InviteUserDialog = ({ trigger }: { trigger: ReactElement }) => {
                         >
                             Zrušit
                         </Button>
-                        <Button type="submit" size="sm" disabled={isPending}>
-                            {isPending ? 'Odesílání…' : 'Odeslat pozvánku'}
-                        </Button>
+                        <FormSubmitButton size="sm" isBusy={isPending} busyLabel="Odesílání…">
+                            Odeslat pozvánku
+                        </FormSubmitButton>
                     </DialogFooter>
                 </Form>
             </DialogContent>

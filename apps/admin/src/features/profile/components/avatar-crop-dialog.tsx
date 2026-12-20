@@ -14,6 +14,7 @@ import {
 import Cropper, { type MediaSize, type Point, type Size } from 'react-easy-crop'
 
 import type { CropArea } from '@repo/files'
+import { useDelayedBusy } from '@repo/hooks'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -95,6 +96,7 @@ export const AvatarCropDialog = ({
     onOpenChange,
     onClosed,
 }: AvatarCropDialogProps) => {
+    const isBusyShown = useDelayedBusy(pending)
     const [loadedUrl, setLoadedUrl] = useState(source?.url)
     const [position, setPosition] = useState<Point>(CENTER)
     const [zoom, setZoom] = useState(1)
@@ -366,7 +368,7 @@ export const AvatarCropDialog = ({
                         ) : (
                             ''
                         )}
-                        {pending ? (
+                        {isBusyShown ? (
                             <div className="absolute inset-0 flex items-center justify-center gap-2 bg-neutral-950/45 text-white">
                                 <LoaderCircle className="size-4.5 animate-spin" aria-hidden />
                                 Ukládání…

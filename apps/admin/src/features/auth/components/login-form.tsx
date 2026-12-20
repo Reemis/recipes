@@ -7,9 +7,8 @@ import { useForm } from 'react-hook-form'
 
 import { zodResolver } from '@hookform/resolvers/zod'
 
-import { CheckboxField, Form, InputField } from '@/components/forms'
+import { CheckboxField, Form, FormSubmitButton, InputField } from '@/components/forms'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
 import { AuthLink } from '@/features/auth/components/auth-link'
 import { loginSchema, type LoginFormData } from '@/features/auth/schema'
 import { signIn } from '@/lib/auth/client'
@@ -100,9 +99,9 @@ export const LoginForm = ({ callbackUrl, notice }: LoginFormProps) => {
                 <AuthLink href={urls.forgotPassword()}>Zapomněli jste heslo?</AuthLink>
             </div>
 
-            <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? 'Přihlašování…' : 'Přihlásit se'}
-            </Button>
+            <FormSubmitButton className="w-full" isBusy={loading} busyLabel="Přihlašování…">
+                Přihlásit se
+            </FormSubmitButton>
         </Form>
     )
 }

@@ -7,9 +7,8 @@ import { useForm } from 'react-hook-form'
 
 import { zodResolver } from '@hookform/resolvers/zod'
 
-import { Form, InputField } from '@/components/forms'
+import { Form, FormSubmitButton, InputField } from '@/components/forms'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
 import { AuthLink } from '@/features/auth/components/auth-link'
 import { resetPasswordSchema, type ResetPasswordFormData } from '@/features/auth/schema'
 import { resetPassword } from '@/lib/auth/client'
@@ -73,9 +72,9 @@ export const ResetPasswordForm = ({ token }: { token: string }) => {
                 autoComplete="new-password"
             />
 
-            <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? 'Ukládání…' : 'Nastavit nové heslo'}
-            </Button>
+            <FormSubmitButton className="w-full" isBusy={loading} busyLabel="Ukládání…">
+                Nastavit nové heslo
+            </FormSubmitButton>
 
             <AuthLink href={urls.login()} className="text-center">
                 Zpět na přihlášení

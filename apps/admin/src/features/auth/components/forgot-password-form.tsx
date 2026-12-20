@@ -7,9 +7,8 @@ import { useForm } from 'react-hook-form'
 
 import { zodResolver } from '@hookform/resolvers/zod'
 
-import { Form, InputField } from '@/components/forms'
+import { Form, FormSubmitButton, InputField } from '@/components/forms'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
 import { AuthLink } from '@/features/auth/components/auth-link'
 import { forgotPasswordSchema, type ForgotPasswordFormData } from '@/features/auth/schema'
 import { requestPasswordReset } from '@/lib/auth/client'
@@ -82,9 +81,13 @@ export const ForgotPasswordForm = () => {
                 autoComplete="email"
             />
 
-            <Button type="submit" className="w-full" disabled={status === 'sending'}>
-                {status === 'sending' ? 'Odesílání…' : 'Poslat odkaz'}
-            </Button>
+            <FormSubmitButton
+                className="w-full"
+                isBusy={status === 'sending'}
+                busyLabel="Odesílání…"
+            >
+                Poslat odkaz
+            </FormSubmitButton>
 
             <AuthLink href={urls.login()} className="text-center">
                 Zpět na přihlášení

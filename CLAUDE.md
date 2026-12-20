@@ -77,7 +77,7 @@ packages/email/src/
 
 - Commit messages česky, Conventional Commits (`<type>(<scope>): popis`).
 - Interní balíčky v `packages/*` jako `@repo/<název>`. Sdílené React hooky v `@repo/hooks`
-  (`useMediaQuery`).
+  (`useMediaQuery`, `useDelayedBusy`, `useDelayedStatus`).
 - `@repo/files`: typy a adresy souborů (`getFileUrl`, formát variant), bez Sharpu a DB, smí do
   prohlížeče i na web. Nahrávání a varianty obsluhuje admin (`apps/admin/CLAUDE.md`, Soubory).
 - `@repo/data-access`: dotazy do DB (`server-only`), import přes jmenné prostory

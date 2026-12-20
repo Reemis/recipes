@@ -8,7 +8,7 @@ import { toast } from 'sonner'
 
 import { zodResolver } from '@hookform/resolvers/zod'
 
-import { Form, InputField } from '@/components/forms'
+import { Form, FormSubmitButton, InputField } from '@/components/forms'
 import { Button } from '@/components/ui/button'
 import { updateProfileAction } from '@/features/profile/actions'
 import { updateProfileSchema, type UpdateProfileData } from '@/features/profile/schema'
@@ -76,9 +76,14 @@ export const ProfileSaveActions = () => {
             ) : (
                 ''
             )}
-            <Button type="submit" form={PROFILE_FORM_ID} disabled={!isDirty || isPending}>
-                {isPending ? 'Ukládání…' : 'Uložit'}
-            </Button>
+            <FormSubmitButton
+                form={PROFILE_FORM_ID}
+                disabled={!isDirty}
+                isBusy={isPending}
+                busyLabel="Ukládání…"
+            >
+                Uložit
+            </FormSubmitButton>
         </div>
     )
 }

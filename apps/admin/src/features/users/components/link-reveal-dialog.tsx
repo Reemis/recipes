@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Check, ChevronDown, ChevronUp, Clock, Copy, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { StatusLabel } from '@/components/status-label'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -199,7 +200,11 @@ export const LinkRevealDialog = ({
                                 Zrušit
                             </Button>
                             <Button size="sm" onClick={onCreate} disabled={pending}>
-                                {pending ? 'Vytváření…' : 'Vytvořit nový odkaz'}
+                                <StatusLabel
+                                    status={pending ? 'busy' : 'idle'}
+                                    busyStatus="busy"
+                                    labels={{ idle: 'Vytvořit nový odkaz', busy: 'Vytváření…' }}
+                                />
                             </Button>
                         </DialogFooter>
                     </>
