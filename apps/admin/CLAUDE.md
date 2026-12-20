@@ -35,6 +35,9 @@ src/
     empty-state.tsx   # prázdný výpis
     row-actions.tsx   # nabídka na konci řádku tabulky
     delete-dialog.tsx
+    filtered-search/  # hledání a filtry v jednom poli
+    data-table/       # tabulka podle sloupců, řazení, stránkování
+    entity-list/      # výpis: filtr + tabulka + prázdné stavy
     status-label.tsx  # popisek tlačítka podle stavu akce
     user-avatar.tsx
   constants/       # viewports.ts (zlomy Tailwindu), media.ts (Media dotazy)
@@ -215,6 +218,18 @@ hlídá, že každá akce ve `features/*/actions.ts` vzniká přes `defineAction
   (výběr přes `react-colorful`). Světlost textu a pozadí dopočítá `globals.css`. Štítek
   vykresluje `TagBadge`.
 - Výpisy jako `Table` přes celou šířku, akce řádku v nabídce `RowActions`, prázdný výpis `EmptyState`.
+- Výpis s filtrem: `EntityList` z `@/components/entity-list`, vzor `features/foods`. Sloupce jsou
+  v `*-columns.tsx`, hodnota v buňce, která kliknutím filtruje, přes `EntityListFilterValue`.
+  Konfigurace (`ListUrlConfig`: tokeny, řazení) je v `features/*/list.ts`, protože ji potřebuje
+  i stránka pro `parseListState`. Režimy:
+  - **klient** (`client`): všechna data v prohlížeči, porovnání přes `matchValue`,
+    `matchMultiSelect`, `matchNumber`, `matchDate`,
+  - **hybrid** (`client.searchTerm`): navíc hledá výraz na serveru v polích, která výpis nemá,
+  - **server** (`server.fetchPage`): po stránkách přes server akci, podmínky staví
+    `buildFilterConditions` z `@/lib/filters/server`. Tokeny od klienta ověřit přes `parseTokens`.
+
+  Patička: velikost stránky (50 až 500 nebo vše), stránky a počet záznamů (`countForms`).
+  Klient a server musí filtrovat stejně, změnu operátoru dělat v `client-filter.ts` i `server.ts`.
 - Karta s obsahem: `bg-inset surface-glow`, tokeny `--inset`, `--inset-glow`, `--inset-ring`.
 - Zlomy: výchozí Tailwind (`sm` 640, `md` 768, `lg` 1024, `xl` 1280, `2xl` 1536). V JS
   `Viewports` / `Media` z `@/constants` se stejnými hodnotami a `useMediaQuery(Media.mdDown)`

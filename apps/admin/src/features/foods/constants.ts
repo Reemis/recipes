@@ -19,6 +19,8 @@ export const FOOD_GROUP_LABELS: Record<FoodGroup, string> = {
     other: 'Ostatní',
 }
 
+export const FOOD_COUNT_FORMS = { one: 'surovina', few: 'suroviny', other: 'surovin' }
+
 export const FOOD_GROUP_OPTIONS = FOOD_GROUPS.map(group => ({
     value: group,
     label: FOOD_GROUP_LABELS[group],
