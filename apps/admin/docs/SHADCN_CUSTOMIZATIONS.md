@@ -137,6 +137,8 @@ Anglické texty pro čtečky obrazovky jsou přeložené do češtiny.
 - **SidebarTrigger:** skrytý popisek „Toggle Sidebar“ → „Přepnout menu“.
 - **SidebarRail:** `aria-label` a `title` „Toggle Sidebar“ → „Přepnout menu“.
 - **SidebarRail:** `transition-[left,right,translate]` místo `transition-all`.
+- **SidebarMenuButton:** `transition-[width,height,padding,color,background-color]` (navíc barvy),
+  ať se podbarvení při najetí a u aktivní stránky mění plynule.
 
 ## tabs.tsx
 
