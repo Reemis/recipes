@@ -10,7 +10,7 @@ pnpm dev          # admin na :3001 (port přes ADMIN_PORT)
 pnpm build
 pnpm lint
 pnpm type-check
-pnpm test         # Vitest (@repo/date, @repo/files, @repo/data-access, admin)
+pnpm test         # Vitest (@repo/date, @repo/files, @repo/units, @repo/data-access, admin)
 pnpm format
 pnpm db:generate  # migrace ze změn schématu (packages/db/src/schema)
 pnpm db:migrate
@@ -40,7 +40,7 @@ pnpm db:migrate
 - ID: `uuidPrimaryKey()`, výchozí hodnotu generuje `uuidv7()` v PostgreSQL 18.
 - Soft delete: `deletedAt`, čtení filtrovat `isNull(table.deletedAt)`. Výjimka: `files` se mažou tvrdě
   (obsah na disku, viz `apps/admin/CLAUDE.md`),
-  `categories` a `tags` také (číselníky bez historie). Kategorie mají dvě úrovně, třetí odmítne
+  `categories`, `tags` a `foods` také (číselníky bez historie). Kategorie mají dvě úrovně, třetí odmítne
   `categories.saveCategory` i při souběžných přesunech.
 - Rozšíření `unaccent` a `pg_trgm` pro vyhledávání bez diakritiky a s překlepy.
 
@@ -78,6 +78,9 @@ packages/email/src/
 - Commit messages česky, Conventional Commits (`<type>(<scope>): popis`).
 - Interní balíčky v `packages/*` jako `@repo/<název>`. Sdílené React hooky v `@repo/hooks`
   (`useMediaQuery`, `useDelayedBusy`, `useDelayedStatus`).
+- `@repo/units`: pevný seznam jednotek, skloňování (`formatAmount`) a sčítání množství
+  (`sumAmounts`). Lžíce s gramy sečte jen u surovin s `foods.gramsPer100Ml`, ty plní migrace
+  a v administraci se needitují.
 - `@repo/files`: typy a adresy souborů (`getFileUrl`, formát variant), bez Sharpu a DB, smí do
   prohlížeče i na web. Nahrávání a varianty obsluhuje admin (`apps/admin/CLAUDE.md`, Soubory).
 - `@repo/data-access`: dotazy do DB (`server-only`), import přes jmenné prostory

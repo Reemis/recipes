@@ -1,0 +1,2 @@
+ALTER TABLE "foods" DROP CONSTRAINT "foods_group_check";--> statement-breakpoint
+ALTER TABLE "foods" ADD CONSTRAINT "foods_group_check" CHECK (food_group in ('vegetable', 'fruit', 'bakery', 'meat', 'seafood', 'dairy', 'grain', 'legume', 'nut', 'spice', 'oil', 'sweetener', 'canned', 'beverage', 'frozen', 'other'));

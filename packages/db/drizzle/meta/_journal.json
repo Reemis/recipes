@@ -57,6 +57,20 @@
       "when": 1797727593690,
       "tag": "20261220004633_tags_custom_color",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797764068752,
+      "tag": "20261220105428_foods",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797764308623,
+      "tag": "20261220105828_foods_groups",
+      "breakpoints": true
     }
   ]
 }

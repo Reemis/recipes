@@ -27,6 +27,7 @@ src/
     users/         # správa uživatelů a pozvánek
     categories/    # kategorie receptů (dvě úrovně)
     tags/          # štítky receptů s barvou
+    foods/         # suroviny (název, skupina, obvykle doma)
   components/      # jen sdílené napříč funkcemi
     forms/         # InputField, CheckboxField, SelectField, Form, FormSubmitButton
     layout/        # AppSidebar, NavUser, ThemeMenu, PageHeader, PageContent
@@ -144,8 +145,8 @@ Nahrané soubory a varianty obrázků na vyžádání, adresy a typy sdílí `@r
 ## Oprávnění
 
 - Role `SUPERADMIN` a `ADMIN` (sloupec `users.role`), pravidla v `lib/acl.ts` přes CASL
-  (`@casl/ability`): Superadmin smí u uživatelů vše, Admin jen číst. Kategorie a štítky spravují
-  obě role.
+  (`@casl/ability`): Superadmin smí u uživatelů vše, Admin jen číst. Kategorie, štítky
+  a suroviny spravují obě role.
 - Server akce s oprávněním přes `defineAction` (viz Konvence), stránky přes
   `defineAbilityFor({ id: user.id, role: toUserRole(user.role) })`. Kontrola v UI (skryté
   tlačítko) je jen pohodlí, rozhoduje server akce.
