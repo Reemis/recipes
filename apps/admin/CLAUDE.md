@@ -73,13 +73,23 @@ features/<funkce>/
   nevrací chybu, ale úspěch s vymyšleným uživatelem, proto aktivace ověřuje, že účet opravdu vznikl.
 - Rate limit v DB (`rate_limits`): přihlášení 5× za minutu, změna hesla 5× za minutu, ostatní
   100× za minutu. Platí jen pro volání z prohlížeče, `auth.api` ze serveru ho obchází. Proto
-  změna hesla jde přes `changePassword` z `@/lib/auth/client`, ne server akcí.
+  změna hesla jde přes `changePassword` z `@/lib/auth/client`, ne server akcí. Dialog má dva kroky:
+  současné heslo napřed ověří `verifyPasswordAction` (vlastní limit 5× za minutu na uživatele).
 - Uživatel s `deletedAt` se nepřihlásí a `getServerSession` jeho session nevrátí. `lastLoginAt`
   se ukládá při přihlášení (ne při nové session po změně hesla).
 - Tokeny ověření (odkazy pro obnovu hesla) jsou v DB jen jako hash (`verification.storeIdentifier`).
 - `callbackUrl` po přihlášení jen přes `sanitizeRedirect` (ochrana proti open redirectu).
 - Zapomenuté heslo: odkaz platí 1 hodinu, žádost 3× za minutu, po změně hesla se zruší všechny
   session. Odpověď je stejná pro existující i neexistující e-mail, odeslání běží bez `await`.
+- **Změna e-mailu** (jen vlastní, v profilu): serverová akce `requestEmailChangeAction` ověří
+  heslo znovu (limit 5 pokusů za hodinu na uživatele, `rateLimits.hitRateLimit`), pak better-auth
+  pošle potvrzení na současnou adresu a po něm ověření na novou. E-mail se změní až po obojím,
+  potom se odhlásí ostatní zařízení a na starou adresu přijde upozornění (`lib/auth/email-change.ts`).
+  Odkazy platí 30 minut a jen poslední nezrušená žádost (`users.pending_email` a
+  `email_change_requested_at` proti `iat` tokenu): zrušení, nová žádost, změna i obnova hesla
+  a deaktivace starší odkazy zneplatní. HTTP cesty `/change-email`, `/send-verification-email`
+  a `/update-user` jsou zakázané. Změna vyžaduje ověřený e-mail (`email_verified`), nastavuje
+  ho aktivace z pozvánky a `user:create`.
 - Při nasazení za proxy nastavit `advanced.ipAddress.trustedProxies`, jinak better-auth
   IP z `x-forwarded-for` s více adresami ignoruje a rate limit nemá IP.
 
@@ -150,6 +160,7 @@ Nahrané soubory a varianty obrázků na vyžádání, adresy a typy sdílí `@r
 obrázky, úložiště v dočasné složce).
 Uložení avataru a jeho routa mají testy v `features/profile/avatar.test.ts` a
 `app/api/profile/avatar/route.test.ts`.
+Změna e-mailu: `features/profile/actions.test.ts` a `lib/auth/email-change.test.ts`.
 Datová vrstva má zatím jen testy bez DB (`packages/data-access`, tokeny pozvánek).
 Testy akcí mockují `@/lib/auth/session` (přihlášený uživatel a role), `@repo/data-access` a
 better-auth, oprávnění jdou přes skutečné `protectedActionClient` a CASL.

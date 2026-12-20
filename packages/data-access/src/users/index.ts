@@ -1,12 +1,21 @@
 export type { UserAdminListItem, UserProfile, UserStatus } from './projections'
-export { getAllUsersWithInvitations, getUserAvatar, getUserByEmail, getUserById } from './reads'
 export {
+    getAllUsersWithInvitations,
+    getEmailChange,
+    getUserAvatar,
+    getUserByEmail,
+    getUserById,
+} from './reads'
+export {
+    cancelEmailChange,
     deactivateUser,
     deletePasswordResetTokens,
+    finishEmailChange,
     reactivateUser,
     removeUserAvatar,
     replaceUserAvatar,
-    updateUserAvatarCrop,
+    startEmailChange,
     updateUser,
+    updateUserAvatarCrop,
     type UserMutationResult,
 } from './mutations'

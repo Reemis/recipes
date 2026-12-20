@@ -77,3 +77,18 @@ export const getUserAvatar = async (userId: string) => {
 
     return row ?? null
 }
+
+/** Rozpracovaná změna e-mailu, `null` když žádná není (nebo uživatel neexistuje). */
+export const getEmailChange = async (userId: string) => {
+    const user = await db.query.users.findFirst({
+        columns: {
+            email: true,
+            emailVerified: true,
+            pendingEmail: true,
+            emailChangeRequestedAt: true,
+        },
+        where: eq(users.id, userId),
+    })
+
+    return user ?? null
+}

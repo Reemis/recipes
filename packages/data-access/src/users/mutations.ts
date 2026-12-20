@@ -1,6 +1,17 @@
 import 'server-only'
 
-import { and, db, eq, files, isNull, sessions, users, verifications, type UserRole } from '@repo/db'
+import {
+    and,
+    db,
+    eq,
+    files,
+    isNull,
+    ne,
+    sessions,
+    users,
+    verifications,
+    type UserRole,
+} from '@repo/db'
 import type { CropArea, StoredFile } from '@repo/files'
 
 import type { NewFile } from '../files/mutations'
@@ -53,7 +64,7 @@ export const deactivateUser = async (id: string): Promise<UserMutationResult> =>
 
         const updated = await tx
             .update(users)
-            .set({ deletedAt: new Date() })
+            .set({ deletedAt: new Date(), pendingEmail: null })
             .where(and(eq(users.id, id), isNull(users.deletedAt)))
             .returning({ id: users.id })
 
@@ -162,3 +173,39 @@ export const removeUserAvatar = async (userId: string): Promise<string | null> =
 
         return fileId
     })
+
+/**
+ * Zahájí změnu e-mailu: uloží novou adresu a čas žádosti. Čas je zaokrouhlený dolů na sekundy
+ * jako `iat` v odkazech better-auth, ať odkaz vydaný ve stejné sekundě platí. Starší odkazy
+ * (i pro jinou adresu) tím přestanou platit.
+ */
+export const startEmailChange = async (userId: string, newEmail: string) => {
+    const requestedAt = new Date(Math.floor(Date.now() / 1000) * 1000)
+
+    await db
+        .update(users)
+        .set({ pendingEmail: newEmail.toLowerCase(), emailChangeRequestedAt: requestedAt })
+        .where(eq(users.id, userId))
+}
+
+/** Zruší rozpracovanou změnu e-mailu, odkazy z e-mailů přestanou platit. */
+export const cancelEmailChange = async (userId: string) => {
+    await db.update(users).set({ pendingEmail: null }).where(eq(users.id, userId))
+}
+
+/**
+ * Dokončí změnu e-mailu (adresu už přepsal better-auth): smaže rozpracovanou změnu a odhlásí
+ * ostatní zařízení. Session, ze které uživatel změnu potvrdil, zůstane.
+ */
+export const finishEmailChange = async (userId: string, keepSessionToken: string | null) => {
+    await db.transaction(async tx => {
+        await tx.update(users).set({ pendingEmail: null }).where(eq(users.id, userId))
+        await tx
+            .delete(sessions)
+            .where(
+                keepSessionToken
+                    ? and(eq(sessions.userId, userId), ne(sessions.token, keepSessionToken))
+                    : eq(sessions.userId, userId),
+            )
+    })
+}

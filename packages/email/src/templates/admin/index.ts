@@ -1,2 +1,5 @@
+export { EmailChangeConfirmationEmail } from './email-change-confirmation'
+export { EmailChangedEmail } from './email-changed'
+export { EmailVerificationEmail } from './email-verification'
 export { InvitationEmail } from './invitation'
 export { PasswordResetEmail } from './password-reset'

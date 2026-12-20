@@ -36,6 +36,13 @@
       "when": 1797121141602,
       "tag": "20261213001901_files_avatar",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797170348928,
+      "tag": "20261213135908_users_email_change",
+      "breakpoints": true
     }
   ]
 }

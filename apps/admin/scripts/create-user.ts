@@ -18,14 +18,18 @@ const existing = await db.query.users.findFirst({
 })
 
 if (existing) {
-    await db.update(users).set({ role: 'SUPERADMIN' }).where(eq(users.id, existing.id))
+    await db
+        .update(users)
+        .set({ role: 'SUPERADMIN', emailVerified: true })
+        .where(eq(users.id, existing.id))
     console.log(`Uživatel ${email} už existuje, nastaven jako Superadmin.`)
     process.exit(0)
 }
 
 const { user } = await auth.api.signUpEmail({ body: { email, password, name } })
 
-await db.update(users).set({ role: 'SUPERADMIN' }).where(eq(users.id, user.id))
+// Adresu zadává správce serveru, bez ověření by změna e-mailu nevyžadovala potvrzení ze současné.
+await db.update(users).set({ role: 'SUPERADMIN', emailVerified: true }).where(eq(users.id, user.id))
 
 console.log(`Uživatel ${user.email} založen jako Superadmin.`)
 process.exit(0)

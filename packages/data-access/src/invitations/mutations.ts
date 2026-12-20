@@ -68,7 +68,11 @@ export const completeInvitation = async (data: {
     role: UserRole
 }) => {
     await db.transaction(async tx => {
-        await tx.update(users).set({ role: data.role }).where(eq(users.id, data.userId))
+        // Odkaz z pozvánky přišel na tento e-mail, adresa je tím ověřená.
+        await tx
+            .update(users)
+            .set({ role: data.role, emailVerified: true })
+            .where(eq(users.id, data.userId))
         await tx.delete(invitations).where(eq(invitations.email, data.email.toLowerCase()))
     })
 }

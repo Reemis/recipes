@@ -2,7 +2,6 @@
 
 import { useRef, useState, type ChangeEvent } from 'react'
 
-import { Crop, ImageUp, Trash2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 
@@ -14,6 +13,7 @@ import { CONTEXT_MIME_TYPES, formatBytes, MAX_UPLOAD_BYTES } from '@/lib/files/l
 import { urls } from '@/lib/urls'
 
 import { AvatarCropDialog, type AvatarSource } from './avatar-crop-dialog'
+import { SettingsRow } from './settings'
 
 /** Delší strana náhledu v dialogu výřezu: plocha má nejvýš 520 px, víc nevyužije ani 2× displej. */
 const PREVIEW_MAX_SIZE = 2048
@@ -187,55 +187,56 @@ export const AvatarField = ({ name, email, image, current }: AvatarFieldProps) =
     }
 
     return (
-        <div className="flex items-center gap-4">
-            <UserAvatar name={name} email={email} image={image} size="lg" />
-
-            <div className="flex min-w-0 flex-col gap-2">
-                <div className="flex flex-wrap gap-2">
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={handleUploadClick}
-                        disabled={pending}
-                    >
-                        <ImageUp />
-                        {image ? 'Změnit fotku' : 'Nahrát fotku'}
-                    </Button>
-                    {current ? (
+        <>
+            <SettingsRow
+                media={<UserAvatar name={name} email={email} image={image} size="lg" />}
+                title="Fotka"
+                description={`JPG, PNG nebo WebP, nejvýš ${formatBytes(MAX_UPLOAD_BYTES)}.`}
+                actions={
+                    <>
+                        {image ? (
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={handleRemove}
+                                disabled={pending}
+                            >
+                                Odebrat
+                            </Button>
+                        ) : (
+                            ''
+                        )}
+                        {current ? (
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={handleCropClick}
+                                disabled={pending}
+                            >
+                                Upravit výřez
+                            </Button>
+                        ) : (
+                            ''
+                        )}
                         <Button
                             variant="outline"
                             size="sm"
-                            onClick={handleCropClick}
+                            onClick={handleUploadClick}
                             disabled={pending}
                         >
-                            <Crop />
-                            Upravit výřez
+                            {image ? 'Změnit' : 'Nahrát'}
                         </Button>
-                    ) : (
-                        ''
-                    )}
-                    {image ? (
-                        <Button variant="ghost" size="sm" onClick={handleRemove} disabled={pending}>
-                            <Trash2 />
-                            Odebrat
-                        </Button>
-                    ) : (
-                        ''
-                    )}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                    JPG, PNG nebo WebP, nejvýš {formatBytes(MAX_UPLOAD_BYTES)}.
-                </p>
-            </div>
-
-            <input
-                ref={inputRef}
-                type="file"
-                accept={CONTEXT_MIME_TYPES.avatar.join(',')}
-                onChange={handleFileChange}
-                className="sr-only"
-                tabIndex={-1}
-                aria-hidden
+                        <input
+                            ref={inputRef}
+                            type="file"
+                            accept={CONTEXT_MIME_TYPES.avatar.join(',')}
+                            onChange={handleFileChange}
+                            className="sr-only"
+                            tabIndex={-1}
+                            aria-hidden
+                        />
+                    </>
+                }
             />
 
             <AvatarCropDialog
@@ -248,6 +249,6 @@ export const AvatarField = ({ name, email, image, current }: AvatarFieldProps) =
                 onOpenChange={setDialogOpen}
                 onClosed={handleDialogClosed}
             />
-        </div>
+        </>
     )
 }

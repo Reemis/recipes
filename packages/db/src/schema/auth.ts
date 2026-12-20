@@ -36,6 +36,13 @@ export const users = pgTable(
         name: text('name').notNull(),
         email: text('email').notNull().unique(),
         emailVerified: boolean('email_verified').notNull().default(false),
+        /**
+         * Rozpracovaná změna e-mailu: nová adresa čeká na potvrzení ze současné a ověření z nové.
+         * Platí jen odkaz pro tuto adresu vydaný po `emailChangeRequestedAt`, zrušení (i změnou
+         * hesla) staré odkazy zneplatní.
+         */
+        pendingEmail: text('pending_email'),
+        emailChangeRequestedAt: timestamp('email_change_requested_at', { withTimezone: true }),
         /** Adresa varianty avataru (výřez a zmenšení), čte ji session i `UserAvatar`. */
         image: text('image'),
         avatarFileId: uuid('avatar_file_id').references((): AnyPgColumn => files.id, {
