@@ -5,7 +5,7 @@ import { headers } from 'next/headers'
 
 import { invitations, rateLimits, users } from '@repo/data-access'
 
-import { ActionError, authActionClient } from '@/lib/actions/safe-actions'
+import { ActionError, defineAction } from '@/lib/actions/define-action'
 import { auth } from '@/lib/auth/config'
 import { urls } from '@/lib/urls'
 
@@ -25,7 +25,7 @@ const isPasswordValid = async (password: string) =>
         () => false,
     )
 
-export const updateProfileAction = authActionClient
+export const updateProfileAction = defineAction({ name: 'profile.update', permission: 'signed-in' })
     .inputSchema(updateProfileSchema)
     .action(async ({ parsedInput: input, ctx }) => {
         await users.updateUser(ctx.user.id, { name: input.name })
@@ -36,7 +36,10 @@ export const updateProfileAction = authActionClient
  * První krok změny hesla: ověří současné heslo, ať se o překlepu ví dřív než po vyplnění nového.
  * Nic neodemyká, samotná změna (better-auth `/change-password`) heslo ověřuje znovu.
  */
-export const verifyPasswordAction = authActionClient
+export const verifyPasswordAction = defineAction({
+    name: 'profile.verifyPassword',
+    permission: 'signed-in',
+})
     .inputSchema(verifyPasswordSchema)
     .action(async ({ parsedInput: input, ctx }) => {
         const limited = await rateLimits.hitRateLimit(
@@ -60,7 +63,10 @@ export const verifyPasswordAction = authActionClient
  * na novou, e-mail se změní až po obojím. Pro e-mail jiného účtu better-auth nic nepošle a vrátí
  * stejnou odpověď (nic neprozradí).
  */
-export const requestEmailChangeAction = authActionClient
+export const requestEmailChangeAction = defineAction({
+    name: 'profile.requestEmailChange',
+    permission: 'signed-in',
+})
     .inputSchema(changeEmailSchema)
     .action(async ({ parsedInput: input, ctx }) => {
         const limited = await rateLimits.hitRateLimit(
@@ -108,7 +114,10 @@ export const requestEmailChangeAction = authActionClient
         return { currentEmail: current.email }
     })
 
-export const cancelEmailChangeAction = authActionClient.action(async ({ ctx }) => {
+export const cancelEmailChangeAction = defineAction({
+    name: 'profile.cancelEmailChange',
+    permission: 'signed-in',
+}).action(async ({ ctx }) => {
     await users.cancelEmailChange(ctx.user.id)
     revalidatePath(urls.profile())
 })

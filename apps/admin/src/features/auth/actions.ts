@@ -2,7 +2,7 @@
 
 import { invitations, users } from '@repo/data-access'
 
-import { actionClient, ActionError } from '@/lib/actions/safe-actions'
+import { ActionError, definePublicAction } from '@/lib/actions/define-action'
 import { auth } from '@/lib/auth/config'
 
 import { activateAccountSchema } from './schema'
@@ -10,7 +10,7 @@ import { activateAccountSchema } from './schema'
 const ACCOUNT_EXISTS = 'Účet s tímto e-mailem už existuje'
 
 /** Aktivace účtu z odkazu v pozvánce (veřejná akce, ověřuje token). */
-export const activateAccountAction = actionClient
+export const activateAccountAction = definePublicAction({ name: 'auth.activateAccount' })
     .inputSchema(activateAccountSchema)
     .action(async ({ parsedInput: input }) => {
         const invitation = await invitations.getValidInvitationByToken(input.token)

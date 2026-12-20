@@ -33,7 +33,7 @@ src/
   constants/       # viewports.ts (zlomy Tailwindu), media.ts (Media dotazy)
   lib/             # infrastruktura bez vazby na jednu funkci
     acl.ts         # role a oprávnění přes CASL (defineAbilityFor, subject, ROLE_LABELS)
-    actions/       # actionClient, authActionClient, protectedActionClient
+    actions/       # defineAction, definePublicAction, ActionError
     auth/          # config (server), client, session (getServerSession, requireSession)
     schemas.ts     # sdílená zod pole (id, e-mail, jméno, heslo)
     date.ts        # siteDate (datum a čas v Europe/Prague)
@@ -139,7 +139,7 @@ Nahrané soubory a varianty obrázků na vyžádání, adresy a typy sdílí `@r
 
 - Role `SUPERADMIN` a `ADMIN` (sloupec `users.role`), pravidla v `lib/acl.ts` přes CASL
   (`@casl/ability`): Superadmin smí u uživatelů vše, Admin jen číst.
-- Server akce s oprávněním přes `protectedActionClient('update', 'User')`, stránky přes
+- Server akce s oprávněním přes `defineAction` (viz Konvence), stránky přes
   `defineAbilityFor({ id: user.id, role: toUserRole(user.role) })`. Kontrola v UI (skryté
   tlačítko) je jen pohodlí, rozhoduje server akce.
 - Pravidla pro konkrétní záznam (sebe nejde deaktivovat, změnit si roli ani vygenerovat odkaz pro
@@ -163,15 +163,18 @@ Uložení avataru a jeho routa mají testy v `features/profile/avatar.test.ts` a
 Změna e-mailu: `features/profile/actions.test.ts` a `lib/auth/email-change.test.ts`.
 Datová vrstva má zatím jen testy bez DB (`packages/data-access`, tokeny pozvánek).
 Testy akcí mockují `@/lib/auth/session` (přihlášený uživatel a role), `@repo/data-access` a
-better-auth, oprávnění jdou přes skutečné `protectedActionClient` a CASL.
+better-auth, oprávnění jdou přes skutečné `defineAction` a CASL. `lib/actions/define-action.test.ts`
+hlídá, že každá akce ve `features/*/actions.ts` vzniká přes `defineAction` (veřejné jsou vyjmenované).
 
 ## Konvence
 
 - Cesty přes `urls` z `@/lib/urls`, nikdy natvrdo.
 - Dotazy do DB přes `@repo/data-access` jmennými prostory (`users.getUserById`), ne přímo `db`
   (výjimka: konfigurace better-auth a skripty).
-- Server akce: `next-safe-action`, vstup přes zod schéma ze `schema.ts` funkce, chyba pro
-  uživatele jako `throw new ActionError('…')` z `@/lib/actions/safe-actions`. Jiné chyby (DB,
+- Server akce vždy přes `defineAction({ name: 'users.update', permission: ['update', 'User'] })`,
+  akce nad vlastním účtem `permission: 'signed-in'`, bez přihlášení jen `definePublicAction`.
+  Jméno (`doména.operace`) je v logu chyb. Dál `next-safe-action`: vstup přes zod schéma ze `schema.ts` funkce, chyba pro
+  uživatele jako `throw new ActionError('…')` z `@/lib/actions/define-action`. Jiné chyby (DB,
   knihovny) uživatel neuvidí, dostane obecnou hlášku a chyba se zaloguje. Na klientu `useAction`
   a toast ze `sonner`.
 - Texty pro uživatele vykáním nebo neosobně („Vlastní roli nelze změnit“), ne tykáním.

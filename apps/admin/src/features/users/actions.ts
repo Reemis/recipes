@@ -9,7 +9,7 @@ import { InvitationEmail, sendEmail } from '@repo/email'
 
 import { env } from '@/env'
 import { subject } from '@/lib/acl'
-import { ActionError, protectedActionClient } from '@/lib/actions/safe-actions'
+import { ActionError, defineAction } from '@/lib/actions/define-action'
 import { auth } from '@/lib/auth/config'
 import { urls } from '@/lib/urls'
 
@@ -34,8 +34,11 @@ const assertUserMutation = (result: users.UserMutationResult) => {
     }
 }
 
-/** Úprava jména a role (vyžaduje update:User). Vlastní roli změnit nejde. */
-export const updateUserAction = protectedActionClient('update', 'User')
+/** Úprava jména a role. Vlastní roli změnit nejde. */
+export const updateUserAction = defineAction({
+    name: 'users.update',
+    permission: ['update', 'User'],
+})
     .inputSchema(updateUserSchema)
     .action(async ({ parsedInput: input, ctx }) => {
         const existing = await users.getUserById(input.userId)
@@ -58,7 +61,10 @@ export const updateUserAction = protectedActionClient('update', 'User')
     })
 
 /** Deaktivace: uživatel se nepřihlásí a jeho session se ukončí. Sebe deaktivovat nejde. */
-export const deactivateUserAction = protectedActionClient('update', 'User')
+export const deactivateUserAction = defineAction({
+    name: 'users.deactivate',
+    permission: ['update', 'User'],
+})
     .inputSchema(userIdSchema)
     .action(async ({ parsedInput: input, ctx }) => {
         if (ctx.ability.cannot('update', subject('User', { id: input.userId }), 'deletedAt')) {
@@ -69,7 +75,10 @@ export const deactivateUserAction = protectedActionClient('update', 'User')
         revalidatePath(urls.users())
     })
 
-export const reactivateUserAction = protectedActionClient('update', 'User')
+export const reactivateUserAction = defineAction({
+    name: 'users.reactivate',
+    permission: ['update', 'User'],
+})
     .inputSchema(userIdSchema)
     .action(async ({ parsedInput: input }) => {
         assertUserMutation(await users.reactivateUser(input.userId))
@@ -82,7 +91,10 @@ export const reactivateUserAction = protectedActionClient('update', 'User')
  * proto jednorázový a vede na běžnou stránku obnovy. Při aktualizaci better-auth ověřit formát.
  * Dřív vygenerované odkazy uživatele přestanou platit.
  */
-export const createPasswordResetLinkAction = protectedActionClient('update', 'User')
+export const createPasswordResetLinkAction = defineAction({
+    name: 'users.createPasswordResetLink',
+    permission: ['update', 'User'],
+})
     .inputSchema(userIdSchema)
     .action(async ({ parsedInput: input, ctx }) => {
         if (ctx.ability.cannot('update', subject('User', { id: input.userId }), 'password')) {
@@ -135,8 +147,11 @@ const sendInvitationEmail = (email: string, token: string, invitedBy: string) =>
     ).catch(error => console.error('[invitations] E-mail s pozvánkou selhal:', error))
 }
 
-/** Pozvánka e-mailem (vyžaduje create:User). Vypršelou pozvánku na stejný e-mail nahradí. */
-export const createInvitationAction = protectedActionClient('create', 'User')
+/** Pozvánka e-mailem. Vypršelou pozvánku na stejný e-mail nahradí. */
+export const createInvitationAction = defineAction({
+    name: 'invitations.create',
+    permission: ['create', 'User'],
+})
     .inputSchema(createInvitationSchema)
     .action(async ({ parsedInput: input, ctx }) => {
         if (await users.getUserByEmail(input.email)) {
@@ -179,7 +194,10 @@ const getPendingInvitation = async (invitationId: string) => {
  * Znovu odeslat s novým odkazem a platností, starý odkaz přestane platit. Nejvýš jednou za minutu,
  * čas posledního odeslání se pozná z platnosti (vždy 7 dní od odeslání).
  */
-export const resendInvitationAction = protectedActionClient('create', 'User')
+export const resendInvitationAction = defineAction({
+    name: 'invitations.resend',
+    permission: ['create', 'User'],
+})
     .inputSchema(invitationIdSchema)
     .action(async ({ parsedInput: input, ctx }) => {
         const invitation = await getPendingInvitation(input.invitationId)
@@ -199,7 +217,10 @@ export const resendInvitationAction = protectedActionClient('create', 'User')
  * Odkaz na aktivaci k ručnímu předání, bez e-mailu. V DB je jen hash tokenu, takže se
  * vygeneruje nový token a odkaz z už odeslaného e-mailu přestane platit.
  */
-export const createInvitationLinkAction = protectedActionClient('create', 'User')
+export const createInvitationLinkAction = defineAction({
+    name: 'invitations.createLink',
+    permission: ['create', 'User'],
+})
     .inputSchema(invitationIdSchema)
     .action(async ({ parsedInput: input }) => {
         const invitation = await getPendingInvitation(input.invitationId)
@@ -212,7 +233,10 @@ export const createInvitationLinkAction = protectedActionClient('create', 'User'
     })
 
 /** Role, kterou účet dostane při aktivaci. Odkaz z odeslaného e-mailu dál platí. */
-export const updateInvitationRoleAction = protectedActionClient('create', 'User')
+export const updateInvitationRoleAction = defineAction({
+    name: 'invitations.updateRole',
+    permission: ['create', 'User'],
+})
     .inputSchema(updateInvitationRoleSchema)
     .action(async ({ parsedInput: input }) => {
         const invitation = await getPendingInvitation(input.invitationId)
@@ -221,7 +245,10 @@ export const updateInvitationRoleAction = protectedActionClient('create', 'User'
         revalidatePath(urls.users())
     })
 
-export const deleteInvitationAction = protectedActionClient('delete', 'User')
+export const deleteInvitationAction = defineAction({
+    name: 'invitations.delete',
+    permission: ['delete', 'User'],
+})
     .inputSchema(invitationIdSchema)
     .action(async ({ parsedInput: input }) => {
         if (!(await invitations.deleteInvitation(input.invitationId))) {
