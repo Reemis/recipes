@@ -11,3 +11,5 @@ export {
 } from './auth'
 export { invitations } from './invitations'
 export { files, filePreviousPaths, FILE_CONTEXTS, type FileContext } from './files'
+export { categories } from './categories'
+export { tags, TAG_COLORS, type HexColor, type TagColor, type TagPaletteColor } from './tags'

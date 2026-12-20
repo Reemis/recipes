@@ -1,0 +1,2 @@
+ALTER TABLE "tags" DROP CONSTRAINT "tags_color_check";--> statement-breakpoint
+ALTER TABLE "tags" ADD CONSTRAINT "tags_color_check" CHECK (color in ('gray', 'red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink') or color ~ '^#[0-9a-f]{6}$');

@@ -25,10 +25,14 @@ src/
     dashboard/     # úvodní stránka
     profile/       # vlastní profil a změna hesla
     users/         # správa uživatelů a pozvánek
+    categories/    # kategorie receptů (dvě úrovně)
   components/      # jen sdílené napříč funkcemi
     forms/         # InputField, CheckboxField, SelectField, Form
     layout/        # AppSidebar, NavUser, ThemeMenu, PageHeader, PageContent
     ui/            # shadcn/ui
+    empty-state.tsx   # prázdný výpis
+    row-actions.tsx   # nabídka na konci řádku tabulky
+    delete-dialog.tsx
     user-avatar.tsx
   constants/       # viewports.ts (zlomy Tailwindu), media.ts (Media dotazy)
   lib/             # infrastruktura bez vazby na jednu funkci
@@ -138,7 +142,8 @@ Nahrané soubory a varianty obrázků na vyžádání, adresy a typy sdílí `@r
 ## Oprávnění
 
 - Role `SUPERADMIN` a `ADMIN` (sloupec `users.role`), pravidla v `lib/acl.ts` přes CASL
-  (`@casl/ability`): Superadmin smí u uživatelů vše, Admin jen číst.
+  (`@casl/ability`): Superadmin smí u uživatelů vše, Admin jen číst. Kategorie spravují obě
+  role.
 - Server akce s oprávněním přes `defineAction` (viz Konvence), stránky přes
   `defineAbilityFor({ id: user.id, role: toUserRole(user.role) })`. Kontrola v UI (skryté
   tlačítko) je jen pohodlí, rozhoduje server akce.
@@ -197,6 +202,7 @@ hlídá, že každá akce ve `features/*/actions.ts` vzniká přes `defineAction
   `shadow-dialog` (tokeny v `globals.css`).
 - Dialog vykreslovat vždy a řídit ho jen `open`, ne podmínkou `{open ? <Dialog/> : ''}`, jinak se
   nepřehraje animace zavření. Formulář a výsledek akce čistit v `onOpenChangeComplete`.
+- Výpisy jako `Table` přes celou šířku, akce řádku v nabídce `RowActions`, prázdný výpis `EmptyState`.
 - Karta s obsahem: `bg-inset surface-glow`, tokeny `--inset`, `--inset-glow`, `--inset-ring`.
 - Zlomy: výchozí Tailwind (`sm` 640, `md` 768, `lg` 1024, `xl` 1280, `2xl` 1536). V JS
   `Viewports` / `Media` z `@/constants` se stejnými hodnotami a `useMediaQuery(Media.mdDown)`

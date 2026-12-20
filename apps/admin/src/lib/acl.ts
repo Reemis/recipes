@@ -9,7 +9,7 @@ import { isUserRole, type UserRole } from '@repo/db/schema'
 export { subject } from '@casl/ability'
 
 export type AclAction = 'read' | 'create' | 'update' | 'delete'
-export type AclSubject = 'User'
+export type AclSubject = 'User' | 'Category'
 
 type UserRecord = { id: string } & ForcedSubject<'User'>
 
@@ -32,6 +32,8 @@ export const defineAbilityFor = (user: { id: string; role: UserRole }) => {
     const { can, cannot, build } = new AbilityBuilder<Ability>(createMongoAbility)
 
     can('read', 'User')
+    // Obsah kuchařky spravují obě role.
+    can(['read', 'create', 'update', 'delete'], 'Category')
 
     if (user.role === 'SUPERADMIN') {
         can(['create', 'update', 'delete'], 'User')
