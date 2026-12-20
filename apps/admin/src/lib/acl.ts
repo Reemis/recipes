@@ -9,7 +9,7 @@ import { isUserRole, type UserRole } from '@repo/db/schema'
 export { subject } from '@casl/ability'
 
 export type AclAction = 'read' | 'create' | 'update' | 'delete'
-export type AclSubject = 'User' | 'Category'
+export type AclSubject = 'User' | 'Category' | 'Tag'
 
 type UserRecord = { id: string } & ForcedSubject<'User'>
 
@@ -33,7 +33,7 @@ export const defineAbilityFor = (user: { id: string; role: UserRole }) => {
 
     can('read', 'User')
     // Obsah kuchařky spravují obě role.
-    can(['read', 'create', 'update', 'delete'], 'Category')
+    can(['read', 'create', 'update', 'delete'], ['Category', 'Tag'])
 
     if (user.role === 'SUPERADMIN') {
         can(['create', 'update', 'delete'], 'User')

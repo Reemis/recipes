@@ -1,6 +1,7 @@
 export const urls = {
     dashboard: () => '/',
     categories: () => '/categories',
+    tags: () => '/tags',
     users: () => '/users',
     profile: () => '/profile',
     login: () => '/login',

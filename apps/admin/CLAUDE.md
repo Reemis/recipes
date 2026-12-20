@@ -26,6 +26,7 @@ src/
     profile/       # vlastní profil a změna hesla
     users/         # správa uživatelů a pozvánek
     categories/    # kategorie receptů (dvě úrovně)
+    tags/          # štítky receptů s barvou
   components/      # jen sdílené napříč funkcemi
     forms/         # InputField, CheckboxField, SelectField, Form
     layout/        # AppSidebar, NavUser, ThemeMenu, PageHeader, PageContent
@@ -142,8 +143,8 @@ Nahrané soubory a varianty obrázků na vyžádání, adresy a typy sdílí `@r
 ## Oprávnění
 
 - Role `SUPERADMIN` a `ADMIN` (sloupec `users.role`), pravidla v `lib/acl.ts` přes CASL
-  (`@casl/ability`): Superadmin smí u uživatelů vše, Admin jen číst. Kategorie spravují obě
-  role.
+  (`@casl/ability`): Superadmin smí u uživatelů vše, Admin jen číst. Kategorie a štítky spravují
+  obě role.
 - Server akce s oprávněním přes `defineAction` (viz Konvence), stránky přes
   `defineAbilityFor({ id: user.id, role: toUserRole(user.role) })`. Kontrola v UI (skryté
   tlačítko) je jen pohodlí, rozhoduje server akce.
@@ -202,6 +203,10 @@ hlídá, že každá akce ve `features/*/actions.ts` vzniká přes `defineAction
   `shadow-dialog` (tokeny v `globals.css`).
 - Dialog vykreslovat vždy a řídit ho jen `open`, ne podmínkou `{open ? <Dialog/> : ''}`, jinak se
   nepřehraje animace zavření. Formulář a výsledek akce čistit v `onOpenChangeComplete`.
+- Barva štítku: `{...tagColorProps(color)}` na prvku a `bg-tag-bg text-tag-text` (plná barva
+  `bg-tag-swatch`). Barva je z palety `TAG_COLORS` v `@repo/db/schema`, nebo vlastní `#rrggbb`
+  (výběr přes `react-colorful`). Světlost textu a pozadí dopočítá `globals.css`. Štítek
+  vykresluje `TagBadge`.
 - Výpisy jako `Table` přes celou šířku, akce řádku v nabídce `RowActions`, prázdný výpis `EmptyState`.
 - Karta s obsahem: `bg-inset surface-glow`, tokeny `--inset`, `--inset-glow`, `--inset-ring`.
 - Zlomy: výchozí Tailwind (`sm` 640, `md` 768, `lg` 1024, `xl` 1280, `2xl` 1536). V JS

@@ -45,6 +45,12 @@
     --color-success-text: var(--success-text);
     --color-warning-text: var(--warning-text);
     --color-info-text: var(--info-text);
+    /* Barvy štítku: z `--tag-base` se bere odstín a sytost, světlost určuje režim kvůli čitelnosti. */
+    --color-tag-text: oklch(from var(--tag-base) var(--tag-text-lightness) min(c, 0.13) h);
+    --color-tag-bg: oklch(from var(--tag-base) 0.65 min(c, 0.13) h / var(--tag-bg-opacity));
+    --color-tag-swatch: var(--tag-base);
+    /* Bílá na tmavé barvě, černá na světlé. */
+    --color-tag-swatch-foreground: oklch(from var(--tag-base) clamp(0, (0.75 - l) * 1000, 1) 0 h);
     --color-accent-foreground: var(--accent-foreground);
     --color-accent: var(--accent);
     --color-muted-foreground: var(--muted-foreground);
@@ -97,6 +103,9 @@
     --success-text: oklch(from var(--success) 0.47 c h);
     --warning-text: oklch(from var(--warning) 0.52 c h);
     --info-text: oklch(from var(--info) 0.48 c h);
+    --rainbow: conic-gradient(in oklch longer hue, oklch(0.7 0.17 0), oklch(0.7 0.17 360));
+    --tag-text-lightness: 0.46;
+    --tag-bg-opacity: 14%;
     --border: oklch(0.922 0 0);
     --input: oklch(0.922 0 0);
     --ring: oklch(0.708 0 0);
@@ -151,6 +160,8 @@
     --success-text: var(--success);
     --warning-text: var(--warning);
     --info-text: var(--info);
+    --tag-text-lightness: 0.82;
+    --tag-bg-opacity: 22%;
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
     --ring: oklch(0.556 0 0);
@@ -179,6 +190,33 @@
 }
 
 @layer base {
+    [data-tag-color='gray'] {
+        --tag-base: oklch(0.68 0 0);
+    }
+    [data-tag-color='red'] {
+        --tag-base: oklch(0.68 0.13 25);
+    }
+    [data-tag-color='orange'] {
+        --tag-base: oklch(0.68 0.13 55);
+    }
+    [data-tag-color='yellow'] {
+        --tag-base: oklch(0.68 0.13 95);
+    }
+    [data-tag-color='green'] {
+        --tag-base: oklch(0.68 0.13 145);
+    }
+    [data-tag-color='teal'] {
+        --tag-base: oklch(0.68 0.13 190);
+    }
+    [data-tag-color='blue'] {
+        --tag-base: oklch(0.68 0.13 250);
+    }
+    [data-tag-color='purple'] {
+        --tag-base: oklch(0.68 0.13 300);
+    }
+    [data-tag-color='pink'] {
+        --tag-base: oklch(0.68 0.13 350);
+    }
     * {
         @apply border-border outline-ring/50;
     }
@@ -196,5 +234,61 @@
        sidebaru jako okraj kolem obsahu, ne bílou z body. */
     html:has([data-slot='sidebar-wrapper']) {
         @apply bg-sidebar;
+    }
+}
+
+@utility dot-grid {
+    background: radial-gradient(var(--border) 1px, transparent 1px) center / 14px 14px;
+}
+
+@utility rainbow-fill {
+    background-image: var(--rainbow);
+}
+
+/* Duhový kroužek kolem tlačítka, výraznější při `aria-pressed`. */
+@utility rainbow-ring {
+    position: relative;
+
+    &::before {
+        content: '';
+        position: absolute;
+        inset: -4px;
+        padding: 2px;
+        border-radius: 999px;
+        background: var(--rainbow);
+        mask:
+            linear-gradient(#000 0 0) content-box exclude,
+            linear-gradient(#000 0 0);
+        opacity: 0.75;
+    }
+    &[aria-pressed='true']::before {
+        inset: -5px;
+        padding: 3px;
+        opacity: 1;
+    }
+}
+
+/* Styly knihovny se vkládají mimo vrstvy, proto vyšší specificita a žádná `@layer`. */
+.react-colorful.color-picker {
+    width: 100%;
+    height: 190px;
+    gap: 12px;
+
+    .react-colorful__saturation {
+        border-bottom: 0;
+        border-radius: var(--radius-md);
+    }
+    .react-colorful__hue {
+        height: 12px;
+        border-radius: 999px;
+    }
+    .react-colorful__pointer {
+        width: 20px;
+        height: 20px;
+        border-width: 3px;
+    }
+    .react-colorful__interactive:focus-visible .react-colorful__pointer {
+        outline: 2px solid var(--ring);
+        outline-offset: 1px;
     }
 }

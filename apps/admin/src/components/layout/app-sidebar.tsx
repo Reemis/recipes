@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 
-import { ChefHat, FolderTree, LayoutDashboard, Users } from 'lucide-react'
+import { ChefHat, FolderTree, LayoutDashboard, Tag, Users } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
@@ -26,6 +26,7 @@ import { NavUser, type NavUserProps } from './nav-user'
 const navigation = [
     { label: 'Přehled', href: urls.dashboard(), icon: LayoutDashboard },
     { label: 'Kategorie', href: urls.categories(), icon: FolderTree },
+    { label: 'Štítky', href: urls.tags(), icon: Tag },
     { label: 'Uživatelé', href: urls.users(), icon: Users },
 ]
 
