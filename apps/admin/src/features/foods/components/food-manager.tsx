@@ -22,7 +22,7 @@ import { matchValue, type ClientFilterConfig, type ListState } from '@/lib/filte
 import { createFoodColumns } from './food-columns'
 import { FoodDialog } from './food-dialog'
 
-const NEW_FOOD: SaveFoodData = { id: null, name: '', group: 'other', isStaple: false }
+const NEW_FOOD: SaveFoodData = { id: null, name: '', group: 'other', inPantry: false }
 
 const collator = new Intl.Collator('cs')
 
@@ -32,7 +32,7 @@ const CLIENT: ClientFilterConfig<foods.FoodItem> & {
     getSearchTexts: food => [food.name],
     matchers: {
         group: (food, token) => matchValue(food.group, token),
-        staple: (food, token) => matchValue(food.isStaple ? 'yes' : 'no', token),
+        pantry: (food, token) => matchValue(food.inPantry ? 'yes' : 'no', token),
     },
     sorters: {
         name: (a, b) => collator.compare(a.name, b.name),

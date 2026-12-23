@@ -7,7 +7,7 @@ import { foods } from '@repo/data-access'
 import { ActionError, defineAction } from '@/lib/actions/define-action'
 import { urls } from '@/lib/urls'
 
-import { foodIdSchema, saveFoodSchema } from './schema'
+import { foodIdSchema, foodPantrySchema, saveFoodSchema } from './schema'
 
 const NOT_FOUND = 'Surovina neexistuje'
 
@@ -21,6 +21,19 @@ export const saveFoodAction = defineAction({ name: 'foods.save', permission: ['u
             throw new ActionError(
                 result === 'name-taken' ? 'Surovina s tímto názvem už existuje' : NOT_FOUND,
             )
+        }
+
+        revalidatePath(urls.foods())
+    })
+
+export const setFoodInPantryAction = defineAction({
+    name: 'foods.setInPantry',
+    permission: ['update', 'Food'],
+})
+    .inputSchema(foodPantrySchema)
+    .action(async ({ parsedInput: input }) => {
+        if (!(await foods.setFoodInPantry(input.id, input.inPantry))) {
+            throw new ActionError(NOT_FOUND)
         }
 
         revalidatePath(urls.foods())

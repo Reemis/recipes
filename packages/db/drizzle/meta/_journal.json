@@ -71,6 +71,13 @@
       "when": 1797764308623,
       "tag": "20261220105828_foods_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798050973947,
+      "tag": "20261223183613_foods_in_pantry",
+      "breakpoints": true
     }
   ]
 }

@@ -17,8 +17,8 @@ export const FOOD_LIST: ListUrlConfig = {
             options: FOOD_GROUP_OPTIONS.map(({ value, label }) => ({ value, title: label })),
         },
         {
-            type: 'staple',
-            title: 'Obvykle doma',
+            type: 'pantry',
+            title: 'Ve spíži',
             icon: House,
             unique: true,
             operators: SINGLE_SELECT_OPERATORS,

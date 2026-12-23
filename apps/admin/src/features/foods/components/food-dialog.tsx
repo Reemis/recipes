@@ -84,9 +84,9 @@ export const FoodDialog = ({ open, values, onOpenChange }: FoodDialogProps) => {
                                 options={FOOD_GROUP_OPTIONS}
                             />
                             <CheckboxField
-                                name="isStaple"
+                                name="inPantry"
                                 control={form.control}
-                                label="Obvykle doma (v nákupním seznamu zvlášť)"
+                                label="Ve spíži"
                             />
                         </FieldGroup>
                     </DialogBody>

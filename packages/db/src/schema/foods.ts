@@ -32,8 +32,8 @@ export const foods = pgTable(
         id: uuidPrimaryKey(),
         name: text('name').notNull(),
         group: text('food_group').$type<FoodGroup>().notNull().default('other'),
-        /** Obvykle doma (sůl, pepř): v nákupním seznamu zvlášť. */
-        isStaple: boolean('is_staple').notNull().default(false),
+        /** Ve spíži: v náhledu nákupního seznamu předem odškrtnutá. */
+        inPantry: boolean('in_pantry').notNull().default(false),
         /** Váha 100 ml, jen u základních surovin z migrace. Slouží ke sčítání lžic s gramy. */
         gramsPer100Ml: integer('grams_per_100_ml'),
         createdAt: createdAt(),

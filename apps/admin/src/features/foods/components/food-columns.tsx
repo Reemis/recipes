@@ -3,8 +3,9 @@ import type { foods } from '@repo/data-access'
 import type { DataTableColumn } from '@/components/data-table'
 import { EntityListFilterValue } from '@/components/entity-list'
 import { RowActions } from '@/components/row-actions'
-import { Badge } from '@/components/ui/badge'
 import { FOOD_GROUP_LABELS } from '@/features/foods/constants'
+
+import { PantrySwitch } from './pantry-switch'
 
 type FoodColumnsOptions = {
     onEdit: (food: foods.FoodItem) => void
@@ -23,16 +24,13 @@ export const createFoodColumns = ({
             const handleClick = () => onEdit(food)
 
             return (
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
-                    <button
-                        type="button"
-                        onClick={handleClick}
-                        className="cursor-pointer text-left underline-offset-4 hover:underline"
-                    >
-                        {food.name}
-                    </button>
-                    {food.isStaple ? <Badge variant="outline">Obvykle doma</Badge> : ''}
-                </div>
+                <button
+                    type="button"
+                    onClick={handleClick}
+                    className="cursor-pointer text-left font-medium underline-offset-4 hover:underline"
+                >
+                    {food.name}
+                </button>
             )
         },
     },
@@ -47,6 +45,12 @@ export const createFoodColumns = ({
                 </EntityListFilterValue>
             </span>
         ),
+    },
+    {
+        id: 'pantry',
+        header: 'Ve spíži',
+        className: 'w-24',
+        cell: food => <PantrySwitch food={food} />,
     },
     {
         id: 'actions',

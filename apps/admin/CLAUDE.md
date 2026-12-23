@@ -27,7 +27,7 @@ src/
     users/         # správa uživatelů a pozvánek
     categories/    # kategorie receptů (dvě úrovně)
     tags/          # štítky receptů s barvou
-    foods/         # suroviny (název, skupina, obvykle doma)
+    foods/         # suroviny (název, skupina, ve spíži)
   components/      # jen sdílené napříč funkcemi
     forms/         # InputField, CheckboxField, SelectField, Form, FormSubmitButton
     layout/        # AppSidebar, NavUser, ThemeMenu, PageHeader, PageContent

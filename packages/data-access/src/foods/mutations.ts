@@ -14,7 +14,7 @@ export const saveFood = async ({
     id: string | null
     name: string
     group: FoodGroup
-    isStaple: boolean
+    inPantry: boolean
 }): Promise<SaveFoodResult> => {
     try {
         if (!id) {
@@ -37,6 +37,17 @@ export const saveFood = async ({
 
         throw error
     }
+}
+
+/** `false`, když surovina neexistuje. */
+export const setFoodInPantry = async (id: string, inPantry: boolean) => {
+    const updated = await db
+        .update(foods)
+        .set({ inPantry })
+        .where(eq(foods.id, id))
+        .returning({ id: foods.id })
+
+    return updated.length > 0
 }
 
 /** `false`, když surovina neexistuje. */

@@ -9,8 +9,10 @@ export const saveFoodSchema = z.object({
     id: idSchema.nullable(),
     name: z.string().trim().min(1, 'Zadejte název').max(60, 'Název může mít nejvýš 60 znaků'),
     group: z.enum(FOOD_GROUPS, 'Vyberte skupinu'),
-    isStaple: z.boolean(),
+    inPantry: z.boolean(),
 })
 export type SaveFoodData = z.infer<typeof saveFoodSchema>
 
 export const foodIdSchema = z.object({ id: idSchema })
+
+export const foodPantrySchema = z.object({ id: idSchema, inPantry: z.boolean() })

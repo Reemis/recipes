@@ -140,6 +140,10 @@ Anglické texty pro čtečky obrazovky jsou přeložené do češtiny.
 - **SidebarMenuButton:** `transition-[width,height,padding,color,background-color]` (navíc barvy),
   ať se podbarvení při najetí a u aktivní stránky mění plynule.
 
+## switch.tsx
+
+- **`transition-colors`** místo `transition-all`.
+
 ## tabs.tsx
 
 - **TabsTrigger:** `transition-[color,background-color,border-color,box-shadow]` místo
